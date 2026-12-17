@@ -3,119 +3,280 @@ import streamlit as st
 from groq import Groq
 import json
 import math
+import html
 
-# --------------------------------------------------
-# CONFIGURAZIONE
-# --------------------------------------------------
+# =========================================================
+# 1. CONFIGURAZIONE
+# =========================================================
 
 st.set_page_config(
-    page_title="JARVIS Travel 4.0",
+    page_title="JARVIS Travel 4.1",
     page_icon="✈️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# --------------------------------------------------
-# GRAFICA
-# --------------------------------------------------
+# =========================================================
+# 2. GRAFICA FUTURISTICA PREMIUM
+# =========================================================
 
 st.markdown("""
 <style>
-    .stApp {
-        background: linear-gradient(135deg, #0b1220 0%, #111d32 55%, #172b43 100%);
-        color: #f1f5f9;
-    }
 
-    [data-testid="stHeader"] {
-        background: transparent;
-    }
+/* SFONDO GENERALE */
 
-    [data-testid="stSidebar"] {
-        background: #101b2c;
-    }
+.stApp {
+    background:
+        radial-gradient(circle at 10% 5%, rgba(0, 174, 255, 0.13), transparent 30%),
+        radial-gradient(circle at 90% 30%, rgba(40, 100, 220, 0.12), transparent 35%),
+        linear-gradient(135deg, #07111f 0%, #0c1b2e 55%, #10243b 100%);
+    color: #f1f7ff;
+}
 
-    .hero {
-        padding: 30px;
-        border-radius: 22px;
-        background: linear-gradient(120deg, #173b60, #245c78);
-        border: 1px solid #477995;
-        margin-bottom: 25px;
-    }
+/* TESTI GENERALI */
 
-    .hero h1 {
-        color: white;
-        font-size: 38px;
-        margin-bottom: 5px;
-    }
+html, body, [class*="css"] {
+    color: #edf5ff;
+}
 
-    .hero p {
-        color: #d7eaf5;
-        font-size: 16px;
-    }
+h1, h2, h3, h4 {
+    color: #f4f9ff !important;
+    font-weight: 700 !important;
+}
 
-    .section-card {
-        background: rgba(255,255,255,0.055);
-        border: 1px solid rgba(255,255,255,0.12);
-        border-radius: 16px;
-        padding: 18px;
-        margin-bottom: 12px;
-    }
+p, label, li, span {
+    color: #d7e6f5;
+}
 
-    .small-label {
-        color: #9db8ce;
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-    }
+[data-testid="stHeader"] {
+    background: rgba(7, 17, 31, 0.85);
+}
 
-    div.stButton > button[kind="primary"] {
-        width: 100%;
-        border-radius: 12px;
-        height: 52px;
-        background: linear-gradient(90deg, #1686b8, #276caa);
-        border: none;
-        color: white;
-        font-size: 17px;
-        font-weight: bold;
-    }
+/* BARRA LATERALE - PIU' CHIARA E LEGGIBILE */
 
-    div[data-testid="stMetric"] {
-        background: rgba(255,255,255,0.06);
-        padding: 15px;
-        border-radius: 14px;
-        border: 1px solid rgba(255,255,255,0.10);
-    }
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #203b5a 0%, #172f4a 100%);
+    border-right: 1px solid rgba(95, 190, 255, 0.35);
+}
 
-    .stTabs [data-baseweb="tab"] {
-        font-size: 15px;
-        font-weight: 600;
-    }
+[data-testid="stSidebar"] * {
+    color: #ffffff !important;
+}
 
-    div[data-testid="stForm"] {
-        border: 1px solid rgba(255,255,255,0.15);
-        border-radius: 18px;
-        padding: 20px;
-        background: rgba(255,255,255,0.035);
-    }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: #e4f2ff !important;
+    line-height: 1.6;
+}
+
+[data-testid="stSidebar"] hr {
+    border-color: rgba(180, 220, 255, 0.28);
+}
+
+[data-testid="stSidebar"] [data-testid="stAlert"] {
+    background: #294d70;
+    border: 1px solid #69bfff;
+    border-radius: 12px;
+}
+
+/* INTESTAZIONE */
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    padding: 34px;
+    border-radius: 24px;
+    background: linear-gradient(115deg, #123657, #145d83 60%, #167a9c);
+    border: 1px solid rgba(102, 207, 255, 0.55);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    margin-bottom: 25px;
+}
+
+.hero:after {
+    content: "✈";
+    position: absolute;
+    right: 35px;
+    top: 10px;
+    font-size: 100px;
+    opacity: 0.12;
+    transform: rotate(-15deg);
+}
+
+.hero h1 {
+    color: white !important;
+    font-size: 40px;
+    margin: 8px 0;
+    letter-spacing: 1px;
+}
+
+.hero p {
+    color: #e2f5ff !important;
+    font-size: 16px;
+    margin-bottom: 0;
+}
+
+.eyebrow {
+    color: #79dcff !important;
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+/* CARD */
+
+.panel {
+    background: linear-gradient(145deg, rgba(28, 57, 84, 0.95),
+                                      rgba(17, 39, 62, 0.95));
+    border: 1px solid rgba(110, 190, 240, 0.25);
+    border-radius: 18px;
+    padding: 20px;
+    margin: 8px 0 16px 0;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.panel-title {
+    color: #8cddff !important;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+/* CAMPI DI INSERIMENTO */
+
+.stTextInput input,
+.stNumberInput input,
+.stTextArea textarea {
+    background-color: #152b43 !important;
+    color: white !important;
+    border: 1px solid #426b8d !important;
+    border-radius: 10px !important;
+}
+
+.stTextInput input:focus,
+.stNumberInput input:focus,
+.stTextArea textarea:focus {
+    border: 1px solid #55c9ff !important;
+    box-shadow: 0 0 0 2px rgba(85, 201, 255, 0.15) !important;
+}
+
+div[data-baseweb="select"] > div {
+    background-color: #152b43 !important;
+    border-color: #426b8d !important;
+    color: white !important;
+    border-radius: 10px !important;
+}
+
+div[data-baseweb="select"] * {
+    color: white !important;
+}
+
+[data-testid="stMultiSelect"] span {
+    color: white !important;
+}
+
+/* PULSANTI */
+
+div.stButton > button,
+div.stFormSubmitButton > button {
+    background: linear-gradient(90deg, #087eae, #16a5d4);
+    color: white !important;
+    border: 1px solid #62d7ff;
+    border-radius: 12px;
+    min-height: 48px;
+    font-weight: 800;
+    transition: all 0.2s ease;
+}
+
+div.stButton > button:hover,
+div.stFormSubmitButton > button:hover {
+    background: linear-gradient(90deg, #119dce, #36c5ed);
+    border-color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(0, 180, 255, 0.25);
+}
+
+/* METRICHE */
+
+[data-testid="stMetric"] {
+    background: linear-gradient(145deg, #193b5b, #142d47);
+    border: 1px solid rgba(100, 190, 245, 0.35);
+    border-radius: 16px;
+    padding: 18px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #a9d8f5 !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #ffffff !important;
+}
+
+/* SCHEDE E FORM */
+
+[data-testid="stForm"] {
+    background: rgba(17, 39, 62, 0.7);
+    border: 1px solid rgba(100, 190, 245, 0.3);
+    border-radius: 20px;
+    padding: 22px;
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: #18334e;
+    color: #d9edff;
+    border-radius: 10px 10px 0 0;
+    padding: 12px 18px;
+}
+
+.stTabs [aria-selected="true"] {
+    background: #12658c !important;
+    color: white !important;
+}
+
+[data-testid="stProgressBar"] > div > div {
+    background: linear-gradient(90deg, #00a6d9, #62e0ff);
+}
+
+/* AVVISI */
+
+[data-testid="stAlert"] {
+    border-radius: 14px;
+}
+
+/* FOOTER */
+
+.footer {
+    text-align: center;
+    color: #8fb4d0;
+    padding: 25px 10px;
+    border-top: 1px solid rgba(120, 190, 235, 0.2);
+    margin-top: 30px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
-# --------------------------------------------------
-# INTESTAZIONE
-# --------------------------------------------------
+# =========================================================
+# 3. INTESTAZIONE
+# =========================================================
 
 st.markdown("""
 <div class="hero">
-    <div class="small-label">YOUR PERSONAL AI TRAVEL ASSISTANT</div>
-    <h1>✈️ JARVIS TRAVEL 4.0</h1>
-    <p>Il mondo è la tua prossima destinazione. 
-    Progettiamo insieme il tuo viaggio ideale.</p>
+    <div class="eyebrow">Advanced AI Travel System</div>
+    <h1>✈️ JARVIS TRAVEL 4.1</h1>
+    <p>La tua prossima destinazione. Progettata dalla tua intelligenza artificiale.</p>
 </div>
 """, unsafe_allow_html=True)
 
-# --------------------------------------------------
-# CONNESSIONE GROQ
-# --------------------------------------------------
+# =========================================================
+# 4. COLLEGAMENTO GROQ
+# =========================================================
 
 if "GROQ_API_KEY" not in st.secrets:
     st.error("Chiave GROQ_API_KEY non trovata. Controlla i Secrets di Streamlit.")
@@ -123,33 +284,67 @@ if "GROQ_API_KEY" not in st.secrets:
 
 client = Groq(api_key=st.secrets["GROQ_API_KEY"])
 
-# --------------------------------------------------
-# SIDEBAR
-# --------------------------------------------------
+# =========================================================
+# 5. BARRA LATERALE
+# =========================================================
 
 with st.sidebar:
-    st.title("🤖 JARVIS")
-    st.caption("Travel Intelligence System")
-    st.divider()
 
-    st.markdown("### 🌍 Cosa posso fare?")
-    st.write("• Creare itinerari personalizzati")
-    st.write("• Organizzare viaggi culturali")
-    st.write("• Suggerire esperienze")
-    st.write("• Stimare i costi")
-    st.write("• Controllare il budget")
+    st.markdown("## 🤖 JARVIS")
+    st.markdown("### TRAVEL INTELLIGENCE")
+    st.caption("PERSONAL AI ASSISTANT")
 
     st.divider()
-    st.markdown("### ⚙️ Versione")
-    st.info("JARVIS Travel 4.0")
-    st.caption("Powered by Groq AI")
 
-# --------------------------------------------------
-# FORM DI VIAGGIO
-# --------------------------------------------------
+    st.markdown("### 🌍 LE TUE POSSIBILITÀ")
 
-st.subheader("🧭 Progettiamo il tuo viaggio")
-st.write("Inserisci le informazioni e personalizza la tua esperienza.")
+    st.markdown("""
+    **✈️ Viaggi personalizzati**
+
+    Crea itinerari costruiti sulle tue preferenze.
+
+    **🏛️ Esperienze culturali**
+
+    Scopri monumenti, musei e tradizioni.
+
+    **⛪ Tour religiosi**
+
+    Organizza visite a luoghi sacri e spirituali.
+
+    **🎢 Divertimento**
+
+    Pianifica attività, eventi e attrazioni.
+
+    **💰 Budget intelligente**
+
+    Controlla le spese previste del viaggio.
+    """)
+
+    st.divider()
+
+    st.markdown("### ⚙️ SISTEMA")
+
+    st.success("AI collegata tramite Groq")
+
+    st.markdown("""
+    **Versione:** 4.1 Premium
+
+    **Interfaccia:** Futuristic UI
+
+    **Motore AI:** Groq
+    """)
+
+    st.divider()
+
+    st.caption("JARVIS TRAVEL 4.1")
+    st.caption("Your journey starts here.")
+
+# =========================================================
+# 6. FORM DI PERSONALIZZAZIONE
+# =========================================================
+
+st.markdown("## 🧭 Progetta la tua esperienza")
+st.write("Personalizza ogni dettaglio del tuo prossimo viaggio.")
 
 tour_options = [
     "🏛️ Culturale",
@@ -160,6 +355,7 @@ tour_options = [
     "🏔️ Avventura",
     "🏖️ Relax e mare",
     "🛍️ Shopping",
+    "⚽ Sportivo",
     "✨ Viaggio misto"
 ]
 
@@ -169,9 +365,9 @@ pace_options = [
     "Intenso – tante attività ogni giorno"
 ]
 
-with st.form("travel_form"):
+with st.form("jarvis_travel_form"):
 
-    st.markdown("### 📍 Destinazione")
+    st.markdown("### 📍 DESTINAZIONE")
 
     col1, col2 = st.columns(2)
 
@@ -189,8 +385,8 @@ with st.form("travel_form"):
             placeholder="Es. Parigi"
         )
 
-    st.divider()
-    st.markdown("### 🗓️ Durata e partecipanti")
+    st.markdown("---")
+    st.markdown("### 🗓️ DURATA E PARTECIPANTI")
 
     col1, col2, col3 = st.columns(3)
 
@@ -218,8 +414,8 @@ with st.form("travel_form"):
             value=1
         )
 
-    st.divider()
-    st.markdown("### 💰 Il tuo budget")
+    st.markdown("---")
+    st.markdown("### 💎 BUDGET DEL VIAGGIO")
 
     budget = st.number_input(
         "Budget massimo complessivo (€)",
@@ -230,22 +426,21 @@ with st.form("travel_form"):
     )
 
     st.caption(
-        "Il budget inserito è riferito a tutti i viaggiatori insieme."
+        f"Budget totale per tutti i {travelers} viaggiatori: {budget:.2f} €."
     )
 
-    st.divider()
-    st.markdown("### 🎯 Scegli il tipo di tour")
+    st.markdown("---")
+    st.markdown("### 🎯 SCEGLI IL TUO TIPO DI TOUR")
 
     tour_type = st.selectbox(
-        "Quale esperienza desideri?",
-        tour_options,
-        index=0
+        "Quale esperienza vuoi vivere?",
+        tour_options
     )
 
-    st.markdown("### ❤️ I tuoi interessi")
+    st.markdown("### ❤️ I TUOI INTERESSI")
 
     interests = st.multiselect(
-        "Seleziona ciò che vuoi includere",
+        "Seleziona le attività che preferisci",
         [
             "Monumenti e luoghi storici",
             "Musei e arte",
@@ -263,7 +458,7 @@ with st.form("travel_form"):
         default=["Monumenti e luoghi storici", "Musei e arte"]
     )
 
-    st.markdown("### ⏱️ Ritmo del viaggio")
+    st.markdown("### ⏱️ RITMO DEL VIAGGIO")
 
     pace = st.selectbox(
         "Come preferisci organizzare le giornate?",
@@ -272,54 +467,53 @@ with st.form("travel_form"):
     )
 
     special_requests = st.text_area(
-        "Richieste particolari (facoltativo)",
-        placeholder="Es. Evitare lunghe camminate, preferire attività gratuite..."
+        "Richieste particolari",
+        placeholder="Es. Preferisco attività gratuite, evitare lunghe camminate..."
     )
 
     submitted = st.form_submit_button(
-        "🚀 CREA IL MIO VIAGGIO"
+        "🚀 GENERA IL MIO VIAGGIO"
     )
 
-# --------------------------------------------------
-# GENERAZIONE ITINERARIO
-# --------------------------------------------------
+# =========================================================
+# 7. GENERAZIONE ITINERARIO
+# =========================================================
 
 if submitted:
 
     if not departure.strip() or not destination.strip():
-        st.error("Inserisci sia la città di partenza sia la destinazione.")
+        st.error("Inserisci la città di partenza e la destinazione.")
         st.stop()
 
     system_prompt = """
-Sei JARVIS TRAVEL 4.0, un assistente AI specializzato
-nella pianificazione di viaggi personalizzati.
+Sei JARVIS TRAVEL 4.1, un assistente AI professionale
+specializzato nella pianificazione di viaggi.
 
-Il tuo obiettivo è creare un viaggio coerente con le
-preferenze dell'utente, il tipo di tour e il budget.
+Devi creare itinerari personalizzati, realistici e organizzati.
 
-REGOLE:
+REGOLE OBBLIGATORIE:
 
 1. Il budget è SEMPRE complessivo per tutti i viaggiatori.
-2. Distingui costi individuali e costi totali.
-3. Non inventare prezzi, orari o disponibilità.
-4. Non affermare di aver prenotato o verificato servizi.
-5. Se non conosci un prezzo, dichiaralo come stima.
-6. Rispetta il numero di giorni e di notti.
-7. Adatta le attività al tipo di tour scelto.
-8. Considera interessi e ritmo del viaggio.
-9. Non inserire attività incompatibili con le preferenze.
+2. Tutti i costi numerici devono essere totali per il gruppo.
+3. Distingui nel testo i costi individuali dai costi totali.
+4. Non inventare prezzi, orari o disponibilità.
+5. Non affermare di aver verificato informazioni in tempo reale.
+6. Rispetta il numero di giorni e notti.
+7. Adatta l'itinerario al tipo di tour scelto.
+8. Considera tutti gli interessi selezionati.
+9. Rispetta il ritmo del viaggio.
 10. Se il budget è insufficiente, dichiaralo chiaramente.
-11. La somma delle categorie di spesa deve essere coerente.
+11. Non modificare i costi per farli rientrare artificialmente.
 12. Restituisci esclusivamente JSON valido.
 
-FORMATO OBBLIGATORIO:
+FORMATO:
 
 {
   "title": "Titolo del viaggio",
   "overview": "Presentazione del viaggio",
   "highlights": "Esperienze principali",
-  "transport_info": "Trasporto",
-  "accommodation_info": "Alloggio",
+  "transport_info": "Trasporto andata e ritorno",
+  "accommodation_info": "Informazioni alloggio",
   "itinerary": "Programma dettagliato giorno per giorno",
   "attractions_info": "Attrazioni e attività",
   "meals_info": "Pasti e ristoranti",
@@ -336,13 +530,12 @@ FORMATO OBBLIGATORIO:
   }
 }
 
-I sei valori di expenses devono essere numeri positivi
-o uguali a zero e rappresentare il costo complessivo
-per tutti i viaggiatori.
+I sei valori expenses devono essere numeri non negativi,
+non stringhe, e rappresentare il costo complessivo del gruppo.
 """
 
     user_prompt = f"""
-ORGANIZZA QUESTO VIAGGIO PERSONALIZZATO:
+Organizza questo viaggio:
 
 Partenza: {departure}
 Destinazione: {destination}
@@ -363,19 +556,18 @@ RITMO:
 RICHIESTE PARTICOLARI:
 {special_requests if special_requests else "Nessuna"}
 
-Crea un itinerario dettagliato e realistico.
-Adatta tutte le attività al tipo di tour scelto.
+Crea un itinerario dettagliato, realistico e personalizzato.
+Includi trasporto di andata e ritorno, alloggio, pasti,
+attrazioni, esperienze e trasporti locali.
 
-Includi trasporto di andata e ritorno, alloggio,
-pasti, attrazioni, esperienze e trasporti locali.
-
+Non superare artificialmente il budget.
 Tutti i costi devono essere complessivi per il gruppo.
-Se il budget non basta, non nasconderlo.
 """
 
-    with st.spinner("🤖 JARVIS sta progettando la tua esperienza..."):
+    with st.spinner("🤖 JARVIS sta progettando il tuo viaggio..."):
 
         try:
+
             response = client.chat.completions.create(
                 model="openai/gpt-oss-20b",
                 messages=[
@@ -388,7 +580,7 @@ Se il budget non basta, non nasconderlo.
 
             answer = response.choices[0].message.content
 
-            # Lettura del JSON
+            # Estrazione JSON
             start = answer.find("{")
 
             if start == -1:
@@ -396,7 +588,27 @@ Se il budget non basta, non nasconderlo.
 
             data, _ = json.JSONDecoder().raw_decode(answer[start:])
 
-            # Controllo dei costi
+            # Controllo campi richiesti
+            required_fields = [
+                "title",
+                "overview",
+                "highlights",
+                "transport_info",
+                "accommodation_info",
+                "itinerary",
+                "attractions_info",
+                "meals_info",
+                "local_transport_info",
+                "experience_info",
+                "savings_tips",
+                "expenses"
+            ]
+
+            for field in required_fields:
+                if field not in data:
+                    raise ValueError(f"Campo mancante: {field}")
+
+            # Controllo spese
             expenses = data["expenses"]
 
             categories = [
@@ -411,13 +623,14 @@ Se il budget non basta, non nasconderlo.
             costs = {}
 
             for category in categories:
+
                 value = expenses[category]
 
                 if isinstance(value, bool) or not isinstance(value, (int, float)):
-                    raise ValueError("Uno dei costi non è numerico.")
+                    raise ValueError(f"Costo non numerico: {category}")
 
                 if not math.isfinite(value) or value < 0:
-                    raise ValueError("Uno dei costi non è valido.")
+                    raise ValueError(f"Costo non valido: {category}")
 
                 costs[category] = float(value)
 
@@ -425,81 +638,94 @@ Se il budget non basta, non nasconderlo.
             remaining = budget - total
             per_person = total / travelers
 
-            # --------------------------------------------------
-            # RISULTATI
-            # --------------------------------------------------
+            # =================================================
+            # 8. RISULTATI
+            # =================================================
 
             st.success("✨ Il tuo viaggio è pronto!")
 
+            safe_title = html.escape(str(data["title"]))
+
             st.markdown(f"""
             <div class="hero">
-                <div class="small-label">YOUR PERSONALIZED JOURNEY</div>
-                <h1>{data["title"]}</h1>
-                <p>{tour_type} · {days} giorni · {travelers} viaggiatori</p>
+                <div class="eyebrow">Your personalized journey</div>
+                <h1>{safe_title}</h1>
+                <p>{html.escape(tour_type)} · {days} giorni · {travelers} viaggiatori</p>
             </div>
             """, unsafe_allow_html=True)
 
-            # Riepilogo superiore
+            # Indicatori principali
             c1, c2, c3 = st.columns(3)
 
-            c1.metric("💰 Budget", f"{budget:.2f} €")
+            c1.metric("💰 Budget disponibile", f"{budget:.2f} €")
             c2.metric("🧾 Costo stimato", f"{total:.2f} €")
-            c3.metric("👤 Per persona", f"{per_person:.2f} €")
+            c3.metric("👤 Costo per persona", f"{per_person:.2f} €")
 
-            # Schede dei risultati
+            st.markdown("### 🌐 IL TUO VIAGGIO")
+
             tab1, tab2, tab3, tab4 = st.tabs([
-                "🌍 Panoramica",
-                "🗓️ Itinerario",
-                "✨ Esperienze",
-                "💰 Budget"
+                "🌍 PANORAMICA",
+                "🗓️ ITINERARIO",
+                "✨ ESPERIENZE",
+                "💰 BUDGET"
             ])
 
             with tab1:
 
-                st.markdown("### ✈️ Presentazione")
+                st.markdown("#### ✈️ Presentazione")
                 st.write(data["overview"])
 
-                st.markdown("### ⭐ I punti forti del viaggio")
+                st.markdown("#### ⭐ Punti forti")
                 st.info(data["highlights"])
 
                 col1, col2 = st.columns(2)
 
                 with col1:
-                    st.markdown("#### 🚌 Trasporto")
+                    st.markdown("""
+                    <div class="panel">
+                        <div class="panel-title">🚌 TRASPORTO</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+
                     st.write(data["transport_info"])
 
                 with col2:
-                    st.markdown("#### 🏨 Alloggio")
+                    st.markdown("""
+                    <div class="panel">
+                        <div class="panel-title">🏨 ALLOGGIO</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+
                     st.write(data["accommodation_info"])
 
             with tab2:
 
-                st.markdown("### 📅 Il tuo programma")
+                st.markdown("#### 📅 Programma giorno per giorno")
                 st.markdown(data["itinerary"])
 
             with tab3:
 
-                st.markdown("### 🏛️ Attrazioni e attività")
+                st.markdown("#### 🏛️ Attrazioni e attività")
                 st.markdown(data["attractions_info"])
 
                 st.divider()
 
-                st.markdown("### 🍽️ Ristoranti e gastronomia")
+                st.markdown("#### 🍽️ Ristoranti e gastronomia")
                 st.markdown(data["meals_info"])
 
                 st.divider()
 
-                st.markdown("### 🚆 Trasporti locali")
+                st.markdown("#### 🚆 Trasporti locali")
                 st.markdown(data["local_transport_info"])
 
                 st.divider()
 
-                st.markdown("### 🎉 Esperienze speciali")
+                st.markdown("#### 🎉 Esperienze speciali")
                 st.markdown(data["experience_info"])
 
             with tab4:
 
-                st.markdown("### 📊 Analisi delle spese")
+                st.markdown("#### 📊 Analisi delle spese")
 
                 labels = {
                     "transport": "🚌 Trasporto",
@@ -515,11 +741,11 @@ Se il budget non basta, non nasconderlo.
 
                 st.divider()
 
-                col1, col2, col3 = st.columns(3)
+                c1, c2, c3 = st.columns(3)
 
-                col1.metric("Budget massimo", f"{budget:.2f} €")
-                col2.metric("Totale stimato", f"{total:.2f} €")
-                col3.metric("Residuo", f"{remaining:.2f} €")
+                c1.metric("Budget massimo", f"{budget:.2f} €")
+                c2.metric("Totale stimato", f"{total:.2f} €")
+                c3.metric("Residuo", f"{remaining:.2f} €")
 
                 progress = min(total / budget, 1.0)
                 st.progress(progress)
@@ -535,36 +761,35 @@ Se il budget non basta, non nasconderlo.
                         f"{abs(remaining):.2f} €."
                     )
 
-                st.markdown("### 💡 Consigli per risparmiare")
+                st.markdown("#### 💡 Consigli per risparmiare")
                 st.markdown(data["savings_tips"])
 
-                with st.expander("Visualizza il riepilogo tecnico dei costi"):
+                with st.expander("Visualizza i dati tecnici delle spese"):
                     st.json(costs)
 
             st.caption(
-                "I costi sono stime generate dall'AI. "
-                "Il controllo matematico verifica la somma, "
+                "Le cifre sono stime generate dall'AI. "
+                "Il controllo verifica la somma matematica, "
                 "ma non certifica prezzi e disponibilità reali."
             )
 
         except json.JSONDecodeError:
-            st.error("JARVIS ha restituito una risposta JSON non valida. Riprova.")
+            st.error("La risposta di JARVIS non è un JSON valido. Riprova.")
 
         except KeyError as error:
-            st.error(f"Manca un'informazione nella risposta: {error}")
+            st.error(f"Manca un dato nella risposta: {error}")
 
         except Exception as error:
             st.error(f"Si è verificato un errore: {error}")
 
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
-
-st.divider()
+# =========================================================
+# 9. FOOTER
+# =========================================================
 
 st.markdown("""
-<div style="text-align:center; padding:15px; color:#9db8ce;">
-    <b>JARVIS TRAVEL 4.0</b><br>
-    Your journey. Your choices. Your world. ✈️
+<div class="footer">
+    <b>JARVIS TRAVEL 4.1</b><br>
+    FUTURISTIC PREMIUM AI EXPERIENCE<br>
+    <span style="color:#62cfff;">YOUR JOURNEY. YOUR CHOICES. YOUR WORLD.</span>
 </div>
 """, unsafe_allow_html=True)
