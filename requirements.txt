@@ -3,3 +3,7 @@ streamlit
 groq
 plotly
 geopy
+requests
+folium
+streamlit-folium
+
