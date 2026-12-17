@@ -1,267 +1,202 @@
 
 import streamlit as st
 from groq import Groq
+from geopy.geocoders import Nominatim
+from geopy.exc import GeocoderTimedOut, GeocoderUnavailable
+import plotly.graph_objects as go
 import json
 import math
 import html
 
 # =========================================================
-# 1. CONFIGURAZIONE
+# JARVIS TRAVEL 5.0 - GALAXY EDITION
 # =========================================================
 
 st.set_page_config(
-    page_title="JARVIS Travel 4.2",
-    page_icon="🌍",
+    page_title="JARVIS Travel 5.0",
+    page_icon="🌌",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
 # =========================================================
-# 2. STILE GRAFICO
+# GRAFICA E ANIMAZIONI
 # =========================================================
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-/* PAGINA */
+:root {
+    --cyan: #35e5ff;
+    --blue: #168bff;
+    --purple: #9272ff;
+    --panel: rgba(13, 30, 58, .88);
+}
 
 .stApp {
     background:
-        radial-gradient(ellipse at 50% 38%, rgba(19, 76, 143, .25), transparent 42%),
-        radial-gradient(ellipse at 10% 10%, rgba(0, 111, 190, .12), transparent 35%),
-        linear-gradient(160deg, #02091b 0%, #06142d 55%, #020a18 100%);
+        radial-gradient(ellipse at 50% 0%, rgba(35,85,180,.25), transparent 50%),
+        radial-gradient(ellipse at 10% 70%, rgba(37,111,205,.12), transparent 40%),
+        linear-gradient(145deg, #020716, #07152e 55%, #020716);
     color: #f4f8ff;
+    font-family: 'Inter', sans-serif;
 }
 
 [data-testid="stHeader"] {
     background: transparent;
 }
 
+.block-container {
+    max-width: 1450px;
+    padding-top: 1.3rem;
+}
+
 [data-testid="stSidebar"] {
     display: none;
 }
 
-.block-container {
-    max-width: 1500px;
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
-}
-
-/* TESTI */
-
 h1, h2, h3, h4, p, label {
-    color: #f4f8ff;
+    color: #f2f7ff;
 }
 
-p, li {
+[data-testid="stMarkdownContainer"] p {
     line-height: 1.65;
 }
 
-small {
-    color: #a9bad4;
+/* ANIMAZIONE STELLE */
+
+.space-header {
+    position: relative;
+    overflow: hidden;
+    min-height: 410px;
+    padding: 45px 25px 0;
+    border-radius: 24px;
+    border: 1px solid rgba(89,174,255,.3);
+    background:
+        radial-gradient(circle at 15% 20%, white 1px, transparent 2px),
+        radial-gradient(circle at 75% 15%, #7ddfff 1px, transparent 2px),
+        radial-gradient(circle at 85% 70%, white 1px, transparent 2px),
+        radial-gradient(circle at 35% 65%, white 1px, transparent 2px),
+        radial-gradient(circle at 55% 25%, #83baff 1px, transparent 2px),
+        radial-gradient(ellipse at 50% 100%, rgba(22,109,200,.25), transparent 60%),
+        #06122b;
+    background-size: 180px 180px, 230px 230px, 190px 190px,
+                     250px 250px, 210px 210px, auto, auto;
+    box-shadow: 0 15px 65px rgba(0,0,0,.4);
+    animation: space-glow 7s ease-in-out infinite alternate;
 }
 
-/* HEADER */
+@keyframes space-glow {
+    from { box-shadow: 0 10px 40px rgba(0,100,255,.12); }
+    to { box-shadow: 0 10px 65px rgba(0,180,255,.24); }
+}
 
-.topbar {
+.space-header:after {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    bottom: -180px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(20,130,255,.3), transparent 68%);
+    pointer-events: none;
+}
+
+.top-brand {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 12px 25px 12px;
-}
-
-.brand {
-    font-size: 19px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    color: #ffffff;
-}
-
-.brand span {
-    color: #29d9ff;
-}
-
-.status {
-    font-size: 11px;
-    color: #9db8d9;
+    color: #c8dfff;
+    font-size: 13px;
     letter-spacing: 2px;
 }
 
-/* HERO */
-
-.hero {
-    position: relative;
-    min-height: 510px;
-    overflow: hidden;
-    border-radius: 22px;
-    background:
-        radial-gradient(circle at 50% 80%, rgba(23, 112, 190, .24), transparent 38%),
-        radial-gradient(circle at 15% 15%, rgba(255,255,255,.09) 1px, transparent 2px),
-        radial-gradient(circle at 70% 22%, rgba(255,255,255,.7) 1px, transparent 2px),
-        radial-gradient(circle at 88% 40%, rgba(255,255,255,.6) 1px, transparent 2px),
-        radial-gradient(circle at 28% 42%, rgba(255,255,255,.7) 1px, transparent 2px),
-        radial-gradient(circle at 62% 55%, rgba(255,255,255,.5) 1px, transparent 2px),
-        linear-gradient(180deg, #081638 0%, #06142c 65%, #03101f 100%);
-    border: 1px solid rgba(95, 155, 230, .22);
-    box-shadow: 0 18px 60px rgba(0,0,0,.3);
-    margin-bottom: 24px;
+.online-dot {
+    color: #36ffc4;
+    font-size: 11px;
 }
 
 .hero-content {
     position: relative;
-    z-index: 3;
+    z-index: 2;
     text-align: center;
-    padding-top: 55px;
+    padding-top: 65px;
 }
 
 .hero-kicker {
-    color: #62dfff;
+    color: var(--cyan);
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 4px;
-    text-transform: uppercase;
+    letter-spacing: 5px;
 }
 
 .hero-title {
-    color: #ffffff;
-    font-size: clamp(32px, 5vw, 56px);
-    line-height: 1.08;
+    font-size: clamp(36px, 5vw, 65px);
+    line-height: 1.05;
     font-weight: 800;
-    letter-spacing: -1.5px;
-    margin-top: 15px;
-    text-shadow: 0 0 30px rgba(88, 174, 255, .18);
-}
-
-.hero-subtitle {
-    color: #b6c8e2;
-    font-size: 15px;
-    margin-top: 14px;
-}
-
-.hero-tag {
-    display: inline-block;
-    margin-top: 15px;
-    padding: 8px 17px;
-    background: #f4c928;
-    color: #10182b;
-    font-size: 12px;
-    font-weight: 800;
-    border-radius: 5px;
-}
-
-/* PIANETA */
-
-.earth {
-    position: absolute;
-    z-index: 1;
-    width: 110%;
-    height: 330px;
-    left: -5%;
-    bottom: -215px;
-    border-radius: 50% 50% 0 0;
-    background:
-        radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.95) 0%, rgba(112,202,255,.85) 3%, transparent 13%),
-        radial-gradient(ellipse at 35% 12%, rgba(105,174,225,.8), transparent 27%),
-        radial-gradient(ellipse at 70% 15%, rgba(53,133,197,.8), transparent 30%),
-        radial-gradient(ellipse at 50% 25%, #1a5d9c 0%, #0c3569 38%, #061b3d 70%, #020b1a 100%);
-    border-top: 3px solid rgba(150, 224, 255, .9);
-    box-shadow:
-        0 -12px 55px rgba(59, 177, 255, .48),
-        inset 0 20px 55px rgba(93, 186, 255, .18);
-}
-
-.earth:before {
-    content: "";
-    position: absolute;
-    inset: 12px 5% auto 5%;
-    height: 85px;
-    border-radius: 50%;
-    background:
-        repeating-linear-gradient(165deg, transparent 0 12px, rgba(190,230,255,.10) 13px 15px),
-        radial-gradient(ellipse at 50% 0%, rgba(220,244,255,.42), transparent 65%);
-    filter: blur(5px);
-}
-
-.earth:after {
-    content: "";
-    position: absolute;
-    top: 28px;
-    left: 18%;
-    width: 64%;
-    height: 100px;
-    border-top: 1px solid rgba(204,239,255,.45);
-    border-radius: 50%;
-    transform: rotate(-4deg);
-}
-
-/* ROTTA */
-
-.route-line {
-    position: absolute;
-    z-index: 2;
-    top: 72%;
-    left: 17%;
-    width: 66%;
-    border-top: 1px dashed rgba(216,239,255,.8);
-    transform: rotate(-5deg);
-}
-
-.route-label {
-    position: absolute;
-    z-index: 3;
-    top: 68%;
-    left: 47%;
-    padding: 5px 12px;
-    border-radius: 20px;
-    background: rgba(215,235,255,.2);
-    border: 1px solid rgba(255,255,255,.3);
+    letter-spacing: -2px;
     color: white;
+    margin-top: 18px;
+    text-shadow: 0 0 35px rgba(50,170,255,.35);
+}
+
+.hero-description {
+    color: #a9bfdc;
+    font-size: 15px;
+    margin-top: 18px;
+}
+
+.hero-chip {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 9px 18px;
+    border-radius: 30px;
+    color: #8beaff;
+    background: rgba(20,140,220,.12);
+    border: 1px solid rgba(60,200,255,.45);
     font-size: 10px;
+    letter-spacing: 2px;
 }
 
-/* PANNELLI */
+/* CARD */
 
-.glass-card {
-    background: linear-gradient(145deg, rgba(26,48,78,.88), rgba(11,28,51,.88));
-    border: 1px solid rgba(116,173,226,.23);
-    border-radius: 17px;
-    padding: 19px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.18);
-    backdrop-filter: blur(14px);
-    margin-bottom: 16px;
+.glass {
+    background: linear-gradient(145deg, rgba(19,43,75,.9), rgba(8,24,47,.9));
+    border: 1px solid rgba(104,176,255,.25);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 10px 35px rgba(0,0,0,.2);
+    backdrop-filter: blur(12px);
 }
 
-.card-heading {
-    color: #f5f8ff;
-    font-size: 17px;
-    font-weight: 700;
-    margin-bottom: 12px;
-}
-
-.mini-label {
-    color: #8da9ca;
-    font-size: 10px;
-    letter-spacing: 1.5px;
+.glass-title {
+    color: #80e6ff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
     text-transform: uppercase;
 }
 
-.big-number {
+.glass-number {
+    font-size: 32px;
     color: white;
-    font-size: 35px;
-    font-weight: 700;
-    line-height: 1.2;
+    font-weight: 800;
+    margin-top: 8px;
 }
 
-.muted {
-    color: #9db1cd;
+.glass-description {
+    color: #9eb5d4;
     font-size: 12px;
 }
 
 /* FORM */
 
 [data-testid="stForm"] {
-    background: rgba(10, 26, 49, .85);
-    border: 1px solid rgba(98,170,230,.25);
+    background: rgba(8,24,48,.85);
+    border: 1px solid rgba(89,170,245,.25);
     border-radius: 18px;
     padding: 22px;
 }
@@ -269,10 +204,10 @@ small {
 .stTextInput input,
 .stNumberInput input,
 .stTextArea textarea {
-    background: #10233e !important;
+    background: #102441 !important;
     color: white !important;
-    border: 1px solid #365578 !important;
-    border-radius: 9px !important;
+    border: 1px solid #34577d !important;
+    border-radius: 10px !important;
 }
 
 .stTextInput label,
@@ -280,202 +215,322 @@ small {
 .stTextArea label,
 .stSelectbox label,
 .stMultiSelect label {
-    color: #dceaff !important;
+    color: #d7e8ff !important;
 }
 
 div[data-baseweb="select"] > div {
-    background: #10233e !important;
-    border-color: #365578 !important;
-    color: white !important;
+    background: #102441 !important;
+    border-color: #34577d !important;
 }
 
 div[data-baseweb="select"] * {
     color: white !important;
 }
 
-/* PULSANTI */
+/* BUTTONS */
 
 .stButton button,
 .stFormSubmitButton button {
-    background: linear-gradient(90deg, #087cb8, #19c4df) !important;
-    color: #ffffff !important;
-    border: 1px solid #61dfff !important;
-    border-radius: 9px !important;
+    background: linear-gradient(100deg, #0879c9, #14c9dd) !important;
+    color: white !important;
+    border: 1px solid #61eaff !important;
+    border-radius: 10px !important;
+    min-height: 46px;
     font-weight: 800 !important;
-    min-height: 43px;
-    transition: .2s ease;
+    transition: all .2s ease;
 }
 
 .stButton button:hover,
 .stFormSubmitButton button:hover {
-    box-shadow: 0 0 22px rgba(34,190,255,.4);
+    box-shadow: 0 0 25px rgba(38,195,255,.45);
     transform: translateY(-2px);
 }
 
 /* METRICHE */
 
 [data-testid="stMetric"] {
-    background: rgba(18,42,70,.85);
-    border: 1px solid rgba(102,173,230,.25);
-    border-radius: 14px;
-    padding: 15px;
+    background: rgba(16,39,69,.85);
+    border: 1px solid rgba(92,169,235,.3);
+    border-radius: 15px;
+    padding: 16px;
 }
 
 [data-testid="stMetricLabel"] {
-    color: #9cb9d9 !important;
+    color: #9db9dc !important;
 }
 
 [data-testid="stMetricValue"] {
-    color: #ffffff !important;
+    color: white !important;
 }
 
 /* TABS */
 
-.stTabs [data-baseweb="tab-list"] {
-    gap: 7px;
-}
-
 .stTabs [data-baseweb="tab"] {
-    background: #122a49;
-    color: #c8d9ef;
-    border-radius: 8px 8px 0 0;
-    padding: 10px 15px;
+    background: #102746;
+    color: #d7e8ff;
+    border-radius: 9px 9px 0 0;
+    padding: 12px;
 }
 
 .stTabs [aria-selected="true"] {
-    background: #17628e !important;
+    background: #126b99 !important;
     color: white !important;
 }
 
-/* GRAFICO */
-
-.bar-chart {
-    height: 145px;
-    display: flex;
-    align-items: end;
-    justify-content: space-around;
-    gap: 12px;
-    padding: 12px 8px 0 8px;
+[data-testid="stProgressBar"] > div > div {
+    background: linear-gradient(90deg, #168bff, #35e5ff);
 }
 
-.bar {
-    width: 20%;
-    min-height: 8px;
-    border-radius: 7px 7px 2px 2px;
-    background: linear-gradient(180deg, #31f3e7, #0ba7c7);
-    box-shadow: 0 0 18px rgba(24,222,230,.22);
-}
+/* FOOTER */
 
 .footer {
+    border-top: 1px solid rgba(95,160,225,.2);
     text-align: center;
+    padding: 30px;
+    margin-top: 35px;
     color: #718eaf;
-    font-size: 11px;
-    letter-spacing: 1.5px;
-    padding: 28px 0 12px 0;
-    border-top: 1px solid rgba(112,164,215,.15);
-    margin-top: 30px;
+    font-size: 10px;
+    letter-spacing: 2px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 # =========================================================
-# 3. HEADER E NAVIGAZIONE
-# =========================================================
-
-st.markdown("""
-<div class="topbar">
-    <div class="brand">JARVIS<span>✦</span> TRAVEL</div>
-    <div class="status">ADVANCED AI TRAVEL SYSTEM &nbsp; ● ONLINE</div>
-</div>
-""", unsafe_allow_html=True)
-
-page = st.radio(
-    "Navigazione",
-    ["🌍 Pianifica", "📊 Statistiche", "ℹ️ Informazioni"],
-    horizontal=True,
-    label_visibility="collapsed"
-)
-
-# =========================================================
-# 4. HERO
-# =========================================================
-
-st.markdown("""
-<div class="hero">
-    <div class="hero-content">
-        <div class="hero-kicker">Your world. Reimagined.</div>
-        <div class="hero-title">Plan your travel<br>with AI</div>
-        <div class="hero-subtitle">
-            Scopri il mondo. JARVIS progetta il viaggio perfetto per te.
-        </div>
-        <div class="hero-tag">✦ POWERED BY ARTIFICIAL INTELLIGENCE ✦</div>
-    </div>
-    <div class="route-line"></div>
-    <div class="route-label">YOUR NEXT JOURNEY</div>
-    <div class="earth"></div>
-</div>
-""", unsafe_allow_html=True)
-
-# =========================================================
-# 5. CONNESSIONE AI
+# CONNESSIONE AI
 # =========================================================
 
 if "GROQ_API_KEY" not in st.secrets:
-    st.error("Chiave GROQ_API_KEY non trovata. Controlla i Secrets di Streamlit.")
+    st.error("GROQ_API_KEY non trovata nei Secrets di Streamlit.")
     st.stop()
 
 client = Groq(api_key=st.secrets["GROQ_API_KEY"])
 
 # =========================================================
-# 6. SESSION STATE
+# FUNZIONI GEOGRAFICHE
 # =========================================================
 
-if "trip_data" not in st.session_state:
-    st.session_state.trip_data = None
+@st.cache_data(ttl=86400)
+def get_coordinates(city):
 
-if "trip_budget" not in st.session_state:
-    st.session_state.trip_budget = 0
+    geolocator = Nominatim(
+        user_agent="jarvis_travel_galaxy_5"
+    )
 
-if "trip_travelers" not in st.session_state:
-    st.session_state.trip_travelers = 1
+    location = geolocator.geocode(
+        city,
+        timeout=12
+    )
+
+    if location is None:
+        return None
+
+    return {
+        "lat": location.latitude,
+        "lon": location.longitude,
+        "address": location.address
+    }
+
+
+def great_circle_points(lat1, lon1, lat2, lon2, count=80):
+    """Calcola punti intermedi lungo una rotta sferica."""
+
+    p1 = math.radians(lat1)
+    l1 = math.radians(lon1)
+    p2 = math.radians(lat2)
+    l2 = math.radians(lon2)
+
+    delta = 2 * math.asin(math.sqrt(
+        math.sin((p2-p1)/2)**2 +
+        math.cos(p1)*math.cos(p2)*math.sin((l2-l1)/2)**2
+    ))
+
+    if delta < 1e-8:
+        return [lat1, lat2], [lon1, lon2]
+
+    lats = []
+    lons = []
+
+    for i in range(count + 1):
+        f = i / count
+
+        a = math.sin((1-f)*delta) / math.sin(delta)
+        b = math.sin(f*delta) / math.sin(delta)
+
+        x = a*math.cos(p1)*math.cos(l1) + b*math.cos(p2)*math.cos(l2)
+        y = a*math.cos(p1)*math.sin(l1) + b*math.cos(p2)*math.sin(l2)
+        z = a*math.sin(p1) + b*math.sin(p2)
+
+        lat = math.atan2(z, math.sqrt(x*x+y*y))
+        lon = math.atan2(y, x)
+
+        lats.append(math.degrees(lat))
+        lons.append(math.degrees(lon))
+
+    return lats, lons
+
+
+def create_globe(origin, destination):
+
+    lat1, lon1 = origin["lat"], origin["lon"]
+    lat2, lon2 = destination["lat"], destination["lon"]
+
+    route_lat, route_lon = great_circle_points(
+        lat1, lon1, lat2, lon2
+    )
+
+    center_lat = (lat1 + lat2) / 2
+    center_lon = (lon1 + lon2) / 2
+
+    fig = go.Figure()
+
+    # Rotta
+    fig.add_trace(go.Scattergeo(
+        lat=route_lat,
+        lon=route_lon,
+        mode="lines",
+        line=dict(
+            width=3,
+            color="#38eaff"
+        ),
+        name="Rotta"
+    ))
+
+    # Città di partenza e destinazione
+    fig.add_trace(go.Scattergeo(
+        lat=[lat1, lat2],
+        lon=[lon1, lon2],
+        text=["PARTENZA", "DESTINAZIONE"],
+        mode="markers+text",
+        textposition="top center",
+        textfont=dict(
+            color="white",
+            size=12
+        ),
+        marker=dict(
+            size=12,
+            color=["#39eaff", "#a58bff"],
+            line=dict(
+                color="white",
+                width=1.5
+            )
+        ),
+        name="Città"
+    ))
+
+    fig.update_layout(
+        height=570,
+        margin=dict(l=0, r=0, t=10, b=0),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="white"),
+        showlegend=False,
+        geo=dict(
+            projection=dict(
+                type="orthographic",
+                rotation=dict(
+                    lon=center_lon,
+                    lat=center_lat
+                ),
+                scale=1.12
+            ),
+            showland=True,
+            landcolor="#173e65",
+            showocean=True,
+            oceancolor="#06152e",
+            showlakes=True,
+            lakecolor="#0b2949",
+            showcountries=True,
+            countrycolor="#4d83b6",
+            showcoastlines=True,
+            coastlinecolor="#68c7f5",
+            bgcolor="rgba(0,0,0,0)",
+            showframe=False
+        )
+    )
+
+    return fig
+
 
 # =========================================================
-# 7. PAGINA PIANIFICAZIONE
+# HEADER
 # =========================================================
 
-if page == "🌍 Pianifica":
+st.markdown("""
+<div class="top-brand">
+    <div><b>JARVIS</b> ✦ TRAVEL</div>
+    <div class="online-dot">● SYSTEM ONLINE</div>
+</div>
 
-    left, right = st.columns([1.2, 1])
+<div class="space-header">
+    <div class="hero-content">
+        <div class="hero-kicker">GALAXY EDITION · 5.0</div>
+        <div class="hero-title">EXPLORE THE<br>WORLD WITH AI</div>
+        <div class="hero-description">
+            Il tuo universo di viaggi. Una nuova destinazione alla volta.
+        </div>
+        <div class="hero-chip">✦ NEXT GENERATION TRAVEL INTELLIGENCE ✦</div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
-    with left:
+# =========================================================
+# NAVIGAZIONE
+# =========================================================
+
+page = st.radio(
+    "Sezione",
+    ["🌍 Travel planner", "📊 Dashboard", "🤖 About JARVIS"],
+    horizontal=True,
+    label_visibility="collapsed"
+)
+
+# =========================================================
+# SESSION STATE
+# =========================================================
+
+if "trip" not in st.session_state:
+    st.session_state.trip = None
+
+# =========================================================
+# TRAVEL PLANNER
+# =========================================================
+
+if page == "🌍 Travel planner":
+
+    a, b, c = st.columns(3)
+
+    with a:
         st.markdown("""
-        <div class="glass-card">
-            <div class="card-heading">✈️ Travel overview</div>
-            <div class="mini-label">YOUR PERSONAL AI TRAVEL PLANNER</div>
-            <br>
-            <div class="muted">
-                Crea un'esperienza su misura: scegli la destinazione,
-                definisci il budget e lascia che JARVIS organizzi
-                il tuo itinerario.
-            </div>
+        <div class="glass">
+            <div class="glass-title">AI ENGINE</div>
+            <div class="glass-number">ONLINE</div>
+            <div class="glass-description">Groq intelligence connected</div>
         </div>
         """, unsafe_allow_html=True)
 
-    with right:
+    with b:
         st.markdown("""
-        <div class="glass-card">
-            <div class="card-heading">🤖 System status</div>
-            <div class="mini-label">AI CONNECTION</div>
-            <div class="big-number">ONLINE</div>
-            <div class="muted">Motore AI collegato tramite Groq</div>
+        <div class="glass">
+            <div class="glass-title">3D PLANET</div>
+            <div class="glass-number">ACTIVE</div>
+            <div class="glass-description">Interactive globe visualization</div>
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown("## ✦ Create your journey")
-    st.caption("Configura il viaggio e genera il tuo itinerario personalizzato.")
+    with c:
+        st.markdown("""
+        <div class="glass">
+            <div class="glass-title">TRAVEL SYSTEM</div>
+            <div class="glass-number">5.0</div>
+            <div class="glass-description">Galaxy edition</div>
+        </div>
+        """, unsafe_allow_html=True)
 
-    tour_options = [
+    st.markdown("## ✦ CREA IL TUO VIAGGIO")
+    st.caption("Configura la missione e lascia che JARVIS organizzi il tuo itinerario.")
+
+    tours = [
         "🏛️ Culturale",
         "⛪ Religioso",
         "🎢 Divertimento",
@@ -488,163 +543,147 @@ if page == "🌍 Pianifica":
         "✨ Viaggio misto"
     ]
 
-    pace_options = [
-        "Tranquillo – poche attività e molto tempo libero",
-        "Equilibrato – visite e tempo libero",
-        "Intenso – tante attività ogni giorno"
+    paces = [
+        "Tranquillo",
+        "Equilibrato",
+        "Intenso"
     ]
 
-    with st.form("travel_form"):
+    with st.form("jarvis_form"):
 
-        st.markdown("### 📍 Destinazione")
+        st.markdown("### 📍 DESTINAZIONE")
 
-        col1, col2 = st.columns(2)
+        x, y = st.columns(2)
 
-        with col1:
+        with x:
             departure = st.text_input("Città di partenza", "Bari")
 
-        with col2:
+        with y:
             destination = st.text_input("Destinazione", "Roma")
 
         st.divider()
-        st.markdown("### 🗓️ Dettagli del viaggio")
+        st.markdown("### 🗓️ DETTAGLI")
 
-        c1, c2, c3 = st.columns(3)
+        x, y, z = st.columns(3)
 
-        with c1:
+        with x:
             days = st.number_input("Giorni", 1, 30, 3)
 
-        with c2:
+        with y:
             nights = st.number_input("Notti", 0, 30, 2)
 
-        with c3:
+        with z:
             travelers = st.number_input("Viaggiatori", 1, 20, 1)
 
         budget = st.number_input(
-            "Budget massimo complessivo (€)",
+            "Budget totale del gruppo (€)",
             min_value=1,
             max_value=100000,
             value=500,
             step=50
         )
 
-        st.caption("Il budget indicato è totale per tutto il gruppo.")
-
         st.divider()
-        st.markdown("### 🎯 Personalizza la tua esperienza")
+        st.markdown("### ✦ PERSONALIZZA LA MISSIONE")
 
-        tour_type = st.selectbox("Tipo di tour", tour_options)
+        tour_type = st.selectbox("Tipo di tour", tours)
 
         interests = st.multiselect(
-            "I tuoi interessi",
+            "Interessi",
             [
-                "Monumenti e luoghi storici",
+                "Monumenti e storia",
                 "Musei e arte",
                 "Chiese e luoghi sacri",
                 "Eventi e spettacoli",
                 "Parchi divertimento",
                 "Natura ed escursioni",
                 "Spiagge e mare",
-                "Cibo e tradizioni locali",
+                "Gastronomia",
                 "Vita notturna",
                 "Shopping",
                 "Sport",
                 "Esperienze locali"
             ],
-            default=["Monumenti e luoghi storici", "Musei e arte"]
+            default=["Monumenti e storia", "Musei e arte"]
         )
 
-        pace = st.selectbox("Ritmo del viaggio", pace_options)
+        pace = st.selectbox("Ritmo del viaggio", paces, index=1)
 
-        special_requests = st.text_area(
+        special = st.text_area(
             "Richieste particolari",
-            placeholder="Es. Preferisco attività gratuite, evitare lunghe camminate..."
+            placeholder="Scrivi qui le tue preferenze..."
         )
 
         submitted = st.form_submit_button(
-            "🚀 GENERA IL MIO VIAGGIO",
+            "🚀 AVVIA LA MISSIONE",
             use_container_width=True
         )
-
-    # =====================================================
-    # 8. CHIAMATA AI
-    # =====================================================
 
     if submitted:
 
         if not departure.strip() or not destination.strip():
-            st.error("Inserisci la città di partenza e la destinazione.")
+            st.error("Inserisci partenza e destinazione.")
             st.stop()
 
-        system_prompt = """
-Sei JARVIS TRAVEL 4.2, un assistente AI professionale
-specializzato nella pianificazione di viaggi.
+        with st.spinner("🤖 JARVIS sta elaborando la missione..."):
 
-Crea itinerari personalizzati, chiari, realistici e dettagliati.
+            try:
+
+                system_prompt = """
+Sei JARVIS Travel 5.0, assistente AI per viaggi.
+
+Crea itinerari realistici, organizzati e personalizzati.
 
 REGOLE:
-1. Il budget è complessivo per tutti i viaggiatori.
-2. Tutti i costi numerici sono totali per il gruppo.
-3. Non inventare disponibilità, orari o prezzi verificati.
-4. Non affermare di aver consultato informazioni in tempo reale.
-5. Rispetta giorni, notti e numero di viaggiatori.
-6. Adatta il viaggio al tipo di tour e agli interessi.
-7. Se il budget è insufficiente, dichiaralo.
-8. Non modificare i costi per farli rientrare nel budget.
-9. Restituisci esclusivamente JSON valido.
+- Il budget è totale per il gruppo.
+- I costi numerici sono totali per il gruppo.
+- Rispetta giorni, notti e viaggiatori.
+- Non inventare prenotazioni o disponibilità verificate.
+- Non dichiarare di aver consultato prezzi in tempo reale.
+- Se il budget non basta, dichiaralo.
+- Restituisci esclusivamente JSON valido.
 
-FORMATO JSON:
+FORMATO:
 
 {
-  "title": "Titolo del viaggio",
-  "overview": "Presentazione",
-  "highlights": "Punti forti",
-  "transport_info": "Trasporto andata e ritorno",
-  "accommodation_info": "Alloggio",
-  "itinerary": "Programma dettagliato giorno per giorno",
-  "attractions_info": "Attrazioni e attività",
-  "meals_info": "Pasti e gastronomia",
-  "local_transport_info": "Trasporti locali",
-  "experience_info": "Esperienze speciali",
-  "savings_tips": "Consigli per risparmiare",
-  "expenses": {
-    "transport": 0,
-    "accommodation": 0,
-    "meals": 0,
-    "attractions": 0,
-    "local_transport": 0,
-    "extras": 0
-  }
+"title": "Titolo",
+"overview": "Presentazione",
+"highlights": "Punti forti",
+"transport_info": "Trasporto",
+"accommodation_info": "Alloggio",
+"itinerary": "Programma giorno per giorno",
+"attractions_info": "Attrazioni",
+"meals_info": "Pasti",
+"local_transport_info": "Trasporti locali",
+"experience_info": "Esperienze",
+"savings_tips": "Consigli per risparmiare",
+"expenses": {
+"transport": 0,
+"accommodation": 0,
+"meals": 0,
+"attractions": 0,
+"local_transport": 0,
+"extras": 0
+}
 }
 
-I sei costi devono essere numeri non negativi,
-non stringhe, e rappresentare il costo complessivo del gruppo.
+I costi devono essere numeri non negativi.
 """
 
-        user_prompt = f"""
-Organizza questo viaggio:
-
+                user_prompt = f"""
 Partenza: {departure}
 Destinazione: {destination}
 Giorni: {days}
 Notti: {nights}
 Viaggiatori: {travelers}
-Budget massimo complessivo: {budget} euro.
-
-Tipo di tour: {tour_type}
-Interessi: {", ".join(interests) if interests else "Nessuna preferenza"}
+Budget totale: {budget} euro.
+Tipo tour: {tour_type}
+Interessi: {", ".join(interests)}
 Ritmo: {pace}
-Richieste: {special_requests if special_requests else "Nessuna"}
+Richieste: {special}
 
-Crea un itinerario dettagliato e personalizzato.
-Includi trasporto, alloggio, pasti, attrazioni,
-esperienze e trasporti locali.
-Tutti i costi devono essere complessivi per il gruppo.
+Organizza il viaggio in modo dettagliato.
 """
-
-        with st.spinner("✦ JARVIS sta progettando il tuo viaggio..."):
-
-            try:
 
                 response = client.chat.completions.create(
                     model="openai/gpt-oss-20b",
@@ -659,8 +698,8 @@ Tutti i costi devono essere complessivi per il gruppo.
                 answer = response.choices[0].message.content or ""
                 start = answer.find("{")
 
-                if start < 0:
-                    raise ValueError("Risposta JSON non trovata.")
+                if start == -1:
+                    raise ValueError("JSON non trovato nella risposta AI.")
 
                 data, _ = json.JSONDecoder().raw_decode(answer[start:])
 
@@ -684,10 +723,11 @@ Tutti i costi devono essere complessivi per il gruppo.
                 costs = {}
 
                 for category in categories:
+
                     value = data["expenses"][category]
 
                     if isinstance(value, bool) or not isinstance(value, (int, float)):
-                        raise ValueError(f"Costo non numerico: {category}")
+                        raise ValueError(f"Costo non valido: {category}")
 
                     if not math.isfinite(value) or value < 0:
                         raise ValueError(f"Costo non valido: {category}")
@@ -696,7 +736,25 @@ Tutti i costi devono essere complessivi per il gruppo.
 
                 total = math.fsum(costs.values())
 
-                st.session_state.trip_data = {
+                # Coordinate delle città
+                origin = None
+                target = None
+                map_error = None
+
+                try:
+                    origin = get_coordinates(departure)
+                    target = get_coordinates(destination)
+
+                    if not origin or not target:
+                        map_error = "Non sono riuscito a trovare una delle due città."
+
+                except (GeocoderTimedOut, GeocoderUnavailable):
+                    map_error = "Il servizio geografico non risponde al momento."
+
+                except Exception:
+                    map_error = "Errore durante la ricerca delle coordinate."
+
+                st.session_state.trip = {
                     "data": data,
                     "costs": costs,
                     "total": total,
@@ -706,26 +764,19 @@ Tutti i costi devono essere complessivi per il gruppo.
                     "nights": int(nights),
                     "departure": departure,
                     "destination": destination,
-                    "tour_type": tour_type
+                    "origin": origin,
+                    "target": target,
+                    "map_error": map_error
                 }
 
-                st.session_state.trip_budget = float(budget)
-                st.session_state.trip_travelers = int(travelers)
-
-            except json.JSONDecodeError:
-                st.error("La risposta di JARVIS non è un JSON valido. Riprova.")
-
-            except KeyError as error:
-                st.error(f"Manca un dato nella risposta: {error}")
-
             except Exception as error:
-                st.error(f"Si è verificato un errore: {error}")
+                st.error(f"Errore durante la generazione: {error}")
 
     # =====================================================
-    # 9. VISUALIZZAZIONE RISULTATI
+    # RISULTATI
     # =====================================================
 
-    trip = st.session_state.trip_data
+    trip = st.session_state.trip
 
     if trip:
 
@@ -733,32 +784,57 @@ Tutti i costi devono essere complessivi per il gruppo.
         costs = trip["costs"]
         total = trip["total"]
         budget_value = trip["budget"]
-        travelers_value = trip["travelers"]
-
         remaining = budget_value - total
-        per_person = total / travelers_value
+        per_person = total / trip["travelers"]
 
         st.divider()
-        st.markdown("## ✦ Your journey")
+        st.markdown("## 🌌 LA TUA MISSIONE È PRONTA")
 
         st.markdown(f"""
-        <div class="glass-card">
-            <div class="mini-label">PERSONALIZED AI ITINERARY</div>
-            <div class="big-number">{html.escape(str(data["title"]))}</div>
-            <div class="muted">
+        <div class="glass">
+            <div class="glass-title">YOUR DESTINATION</div>
+            <div class="glass-number">{html.escape(str(data["title"]))}</div>
+            <div class="glass-description">
                 {html.escape(trip["departure"])} → {html.escape(trip["destination"])}
-                &nbsp; | &nbsp; {trip["days"]} giorni
-                &nbsp; | &nbsp; {travelers_value} viaggiatori
             </div>
         </div>
         """, unsafe_allow_html=True)
 
-        a, b, c = st.columns(3)
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Budget totale", f"{budget_value:.2f} €")
+        m2.metric("Costo stimato", f"{total:.2f} €")
+        m3.metric("Per persona", f"{per_person:.2f} €")
 
-        a.metric("💰 Budget", f"{budget_value:.2f} €")
-        b.metric("🧾 Costo stimato", f"{total:.2f} €")
-        c.metric("👤 Per persona", f"{per_person:.2f} €")
+        # GLOBO 3D
+        st.markdown("### 🌍 PLANET EARTH — 3D ROUTE")
 
+        if trip["origin"] and trip["target"]:
+
+            fig = create_globe(trip["origin"], trip["target"])
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True,
+                config={
+                    "displayModeBar": True,
+                    "scrollZoom": True,
+                    "displaylogo": False,
+                    "responsive": True
+                }
+            )
+
+            st.caption(
+                "Globo terrestre interattivo: puoi ruotare la visualizzazione "
+                "e osservare la rotta tra partenza e destinazione."
+            )
+
+        else:
+            st.warning(
+                trip["map_error"] or
+                "Mappa non disponibile per queste località."
+            )
+
+        # SCHEDE
         tab1, tab2, tab3, tab4 = st.tabs([
             "🌍 Panoramica",
             "🗓️ Itinerario",
@@ -768,7 +844,7 @@ Tutti i costi devono essere complessivi per il gruppo.
 
         with tab1:
 
-            st.markdown("### La tua destinazione")
+            st.markdown("### La tua esperienza")
             st.write(data["overview"])
 
             st.markdown("### ⭐ Punti forti")
@@ -795,7 +871,7 @@ Tutti i costi devono essere complessivi per il gruppo.
             st.markdown(data["attractions_info"])
 
             st.divider()
-            st.markdown("### 🍽️ Pasti e gastronomia")
+            st.markdown("### 🍽️ Pasti")
             st.markdown(data["meals_info"])
 
             st.divider()
@@ -808,30 +884,25 @@ Tutti i costi devono essere complessivi per il gruppo.
 
         with tab4:
 
-            st.markdown("### 📊 Analisi del budget")
-
             labels = {
-                "transport": "🚌 Trasporto",
-                "accommodation": "🏨 Alloggio",
-                "meals": "🍽️ Pasti",
-                "attractions": "🎟️ Attrazioni",
-                "local_transport": "🚇 Trasporti locali",
-                "extras": "🛍️ Extra"
+                "transport": "Trasporto",
+                "accommodation": "Alloggio",
+                "meals": "Pasti",
+                "attractions": "Attrazioni",
+                "local_transport": "Trasporti locali",
+                "extras": "Extra"
             }
 
-            for category, label in labels.items():
-                st.write(f"**{label}:** {costs[category]:.2f} €")
+            st.markdown("### 📊 Analisi delle spese")
+
+            for key, label in labels.items():
+                st.write(f"**{label}:** {costs[key]:.2f} €")
 
             st.divider()
 
-            m1, m2, m3 = st.columns(3)
+            st.metric("Budget residuo", f"{remaining:.2f} €")
 
-            m1.metric("Budget massimo", f"{budget_value:.2f} €")
-            m2.metric("Spesa stimata", f"{total:.2f} €")
-            m3.metric("Differenza", f"{remaining:.2f} €")
-
-            progress = min(total / budget_value, 1.0)
-            st.progress(progress)
+            st.progress(min(total / budget_value, 1.0))
 
             if remaining >= 0:
                 st.success(f"Budget rispettato. Restano {remaining:.2f} €.")
@@ -841,40 +912,36 @@ Tutti i costi devono essere complessivi per il gruppo.
             st.markdown("### 💡 Consigli per risparmiare")
             st.markdown(data["savings_tips"])
 
-            with st.expander("Visualizza dati delle spese"):
+            with st.expander("Dati dettagliati delle spese"):
                 st.json(costs)
 
         st.caption(
-            "I costi sono stime generate dall'AI. "
-            "Il controllo verifica la somma matematica, "
-            "ma non certifica prezzi o disponibilità reali."
+            "I prezzi sono stime generate dall'AI. "
+            "Il controllo verifica la somma, non la disponibilità "
+            "reale di voli, hotel o attrazioni."
         )
 
 # =========================================================
-# 10. STATISTICHE
+# DASHBOARD
 # =========================================================
 
-elif page == "📊 Statistiche":
+elif page == "📊 Dashboard":
 
-    st.markdown("## 📊 Travel statistics")
+    st.markdown("## 📊 TRAVEL COMMAND CENTER")
 
-    trip = st.session_state.trip_data
+    trip = st.session_state.trip
 
     if trip:
 
-        costs = trip["costs"]
-        total = trip["total"]
-
-        st.markdown("### Ultimo viaggio generato")
-
         a, b, c = st.columns(3)
-        a.metric("Costo totale", f"{total:.2f} €")
+
+        a.metric("Costo ultimo viaggio", f'{trip["total"]:.2f} €')
         b.metric("Viaggiatori", trip["travelers"])
         c.metric("Durata", f'{trip["days"]} giorni')
 
         st.markdown("### Distribuzione delle spese")
 
-        names = {
+        labels = {
             "transport": "Trasporto",
             "accommodation": "Alloggio",
             "meals": "Pasti",
@@ -883,58 +950,53 @@ elif page == "📊 Statistiche":
             "extras": "Extra"
         }
 
-        for key, name in names.items():
-            value = costs[key]
-            st.write(f"**{name}** — {value:.2f} €")
-            st.progress(min(value / max(total, 1), 1.0))
+        for key, label in labels.items():
+            value = trip["costs"][key]
+            st.write(f"**{label}: {value:.2f} €**")
+            st.progress(
+                min(value / max(trip["total"], 1), 1.0)
+            )
 
     else:
-
-        st.info("Genera prima un viaggio per visualizzare le statistiche.")
+        st.info("Genera un viaggio per attivare la dashboard.")
 
 # =========================================================
-# 11. INFORMAZIONI
+# ABOUT
 # =========================================================
 
-elif page == "ℹ️ Informazioni":
+elif page == "🤖 About JARVIS":
 
-    st.markdown("## 🤖 About JARVIS Travel")
+    st.markdown("## 🤖 JARVIS TRAVEL 5.0")
 
     st.markdown("""
-    <div class="glass-card">
-        <div class="card-heading">JARVIS TRAVEL 4.2</div>
-        <p>
-        Un assistente intelligente progettato per aiutarti
-        a organizzare viaggi personalizzati.
-        </p>
-        <div class="mini-label">FEATURES</div>
-        <p>✦ Itinerari personalizzati</p>
-        <p>✦ Tour culturali, religiosi, sportivi e di divertimento</p>
-        <p>✦ Analisi del budget</p>
-        <p>✦ Organizzazione delle attività</p>
-        <p>✦ Stime dei costi per tutto il gruppo</p>
+    <div class="glass">
+        <div class="glass-title">GALAXY EDITION</div>
+        <div class="glass-number">THE FUTURE OF TRAVEL</div>
+        <p>Un assistente AI per progettare viaggi personalizzati.</p>
         <br>
-        <div class="mini-label">AI ENGINE</div>
-        <p>Groq · openai/gpt-oss-20b</p>
+        <p>🌍 Globo terrestre interattivo</p>
+        <p>✈️ Visualizzazione delle rotte</p>
+        <p>🤖 Pianificazione tramite intelligenza artificiale</p>
+        <p>💰 Controllo del budget</p>
+        <p>📊 Dashboard delle spese</p>
+        <br>
+        <div class="glass-title">TECHNOLOGY</div>
+        <p>Python · Streamlit · Groq · Plotly · OpenStreetMap</p>
     </div>
     """, unsafe_allow_html=True)
 
     st.warning(
-        "JARVIS non verifica ancora prezzi, prenotazioni o disponibilità "
-        "in tempo reale. Le informazioni economiche sono stime AI."
+        "La mappa mostra una visualizzazione geografica e una rotta "
+        "stimata: non rappresenta una navigazione aerea certificata."
     )
 
 # =========================================================
-# 12. FOOTER
+# FOOTER
 # =========================================================
 
 st.markdown("""
 <div class="footer">
-    JARVIS TRAVEL 4.2<br>
-    FUTURE OF TRAVEL INTELLIGENCE<br>
-    <span style="color:#36d7f0;">
-        YOUR WORLD. YOUR JOURNEY. YOUR AI.
-    </span>
+    JARVIS TRAVEL 5.0 · GALAXY EDITION<br>
+    YOUR WORLD. YOUR JOURNEY. YOUR AI.
 </div>
 """, unsafe_allow_html=True)
-
