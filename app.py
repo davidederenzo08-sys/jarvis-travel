@@ -10,21 +10,20 @@ import requests
 import json
 import math
 import html
-import time
 
 # ============================================================
-# JARVIS TRAVEL 5.1 - GALAXY PREMIUM
+# JARVIS TRAVEL 5.2 - GALAXY PREMIUM
 # ============================================================
 
 st.set_page_config(
-    page_title="JARVIS Travel 5.1",
+    page_title="JARVIS Travel 5.2",
     page_icon="🌌",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
 # ============================================================
-# STILE GRAFICO
+# GRAFICA
 # ============================================================
 
 st.markdown("""
@@ -35,8 +34,6 @@ st.markdown("""
     --azzurro: #39dfff;
     --blu: #168bff;
     --viola: #9c83ff;
-    --testo: #f3f8ff;
-    --secondario: #a9bfdc;
 }
 
 .stApp {
@@ -44,7 +41,7 @@ st.markdown("""
         radial-gradient(ellipse at 50% 0%, rgba(35,90,190,.25), transparent 55%),
         radial-gradient(ellipse at 10% 70%, rgba(30,130,220,.12), transparent 40%),
         linear-gradient(145deg,#020817,#07152d 55%,#020817);
-    color: var(--testo);
+    color: #f3f8ff;
     font-family: Inter, sans-serif;
 }
 
@@ -65,14 +62,14 @@ st.markdown("""
     color: #172b43 !important;
 }
 
-h1,h2,h3,h4,p,label {
-    color: var(--testo);
+h1, h2, h3, h4, p, label {
+    color: #f3f8ff;
 }
 
 .hero {
     position: relative;
     overflow: hidden;
-    min-height: 390px;
+    min-height: 360px;
     border-radius: 25px;
     border: 1px solid rgba(100,190,255,.32);
     background:
@@ -92,26 +89,15 @@ h1,h2,h3,h4,p,label {
     to { box-shadow: 0 10px 65px rgba(0,190,255,.28); }
 }
 
-.hero:after {
-    content: "";
-    position: absolute;
-    left: 10%;
-    right: 10%;
-    bottom: -180px;
-    height: 300px;
-    border-radius: 50%;
-    background: radial-gradient(ellipse,rgba(30,140,255,.3),transparent 70%);
-}
-
 .hero-content {
     position: relative;
     z-index: 2;
     text-align: center;
-    padding: 75px 15px 50px;
+    padding: 70px 15px 50px;
 }
 
 .hero-kicker {
-    color: var(--azzurro);
+    color: #39dfff;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 5px;
@@ -119,8 +105,8 @@ h1,h2,h3,h4,p,label {
 
 .hero-title {
     color: white;
-    font-size: clamp(38px,5vw,68px);
-    line-height: 1.08;
+    font-size: clamp(36px,5vw,65px);
+    line-height: 1.1;
     font-weight: 800;
     letter-spacing: -2px;
     margin-top: 18px;
@@ -176,7 +162,7 @@ h1,h2,h3,h4,p,label {
 }
 
 .panel-number {
-    font-size: 30px;
+    font-size: 28px;
     color: white;
     font-weight: 800;
     margin-top: 8px;
@@ -185,13 +171,6 @@ h1,h2,h3,h4,p,label {
 .panel-description {
     color: #a9bfdc;
     font-size: 12px;
-}
-
-[data-testid="stForm"] {
-    background: rgba(8,24,48,.85);
-    border: 1px solid rgba(89,170,245,.25);
-    border-radius: 18px;
-    padding: 22px;
 }
 
 .stTextInput input,
@@ -218,6 +197,13 @@ div[data-baseweb="select"] > div {
 
 div[data-baseweb="select"] * {
     color: white !important;
+}
+
+[data-testid="stForm"] {
+    background: rgba(8,24,48,.85);
+    border: 1px solid rgba(89,170,245,.25);
+    border-radius: 18px;
+    padding: 22px;
 }
 
 .stButton button,
@@ -280,14 +266,19 @@ div[data-baseweb="select"] * {
 # CONFIGURAZIONE
 # ============================================================
 
-if "GROQ_API_KEY" not in st.secrets:
-    st.error("Chiave Groq non trovata. Controlla i Secrets di Streamlit.")
+try:
+    API_KEY = st.secrets["GROQ_API_KEY"]
+except Exception:
+    st.error(
+        "Chiave Groq non trovata. "
+        "Controlla Settings → Secrets su Streamlit."
+    )
     st.stop()
 
-client = Groq(api_key=st.secrets["GROQ_API_KEY"])
+client = Groq(api_key=API_KEY)
 
 HEADERS = {
-    "User-Agent": "JARVIS-Travel/5.1"
+    "User-Agent": "JARVIS-Travel/5.2"
 }
 
 # ============================================================
@@ -298,7 +289,7 @@ HEADERS = {
 def cerca_citta(nome):
 
     geolocator = Nominatim(
-        user_agent="jarvis_travel_51"
+        user_agent="jarvis_travel_52"
     )
 
     risultato = geolocator.geocode(
@@ -311,47 +302,13 @@ def cerca_citta(nome):
 
     return {
         "nome": risultato.address,
-        "lat": risultato.latitude,
-        "lon": risultato.longitude
+        "lat": float(risultato.latitude),
+        "lon": float(risultato.longitude)
     }
 
 
 # ============================================================
-# PERCORSO STRADALE OSRM
-# ============================================================
-
-@st.cache_data(ttl=3600)
-def cerca_percorso(lon1, lat1, lon2, lat2):
-
-    url = (
-        f"https://router.project-osrm.org/route/v1/driving/"
-        f"{lon1},{lat1};{lon2},{lat2}"
-        "?overview=full&geometries=geojson"
-    )
-
-    risposta = requests.get(
-        url,
-        headers=HEADERS,
-        timeout=25
-    )
-
-    risposta.raise_for_status()
-    dati = risposta.json()
-
-    if not dati.get("routes"):
-        return None
-
-    percorso = dati["routes"][0]
-
-    return {
-        "coordinate": percorso["geometry"]["coordinates"],
-        "distanza_km": percorso["distance"] / 1000,
-        "durata_minuti": percorso["duration"] / 60
-    }
-
-
-# ============================================================
-# PUNTI DI INTERESSE OPENSTREETMAP
+# ATTRAZIONI OPENSTREETMAP
 # ============================================================
 
 @st.cache_data(ttl=86400)
@@ -375,7 +332,7 @@ def cerca_attrazioni(lat, lon):
         url,
         data={"data": query},
         headers=HEADERS,
-        timeout=30
+        timeout=35
     )
 
     risposta.raise_for_status()
@@ -394,7 +351,7 @@ def cerca_attrazioni(lat, lon):
         lat_p = elemento.get("lat")
         lon_p = elemento.get("lon")
 
-        if not lat_p and "center" in elemento:
+        if lat_p is None and "center" in elemento:
             lat_p = elemento["center"].get("lat")
             lon_p = elemento["center"].get("lon")
 
@@ -403,12 +360,14 @@ def cerca_attrazioni(lat, lon):
 
         risultati.append({
             "nome": nome,
-            "lat": lat_p,
-            "lon": lon_p,
-            "tipo": tags.get("tourism")
-                    or tags.get("historic")
-                    or tags.get("amenity")
-                    or "Luogo d'interesse"
+            "lat": float(lat_p),
+            "lon": float(lon_p),
+            "tipo": (
+                tags.get("tourism")
+                or tags.get("historic")
+                or tags.get("amenity")
+                or "Luogo d'interesse"
+            )
         })
 
     return risultati
@@ -426,8 +385,14 @@ def cerca_meteo(lat, lon):
     parametri = {
         "latitude": lat,
         "longitude": lon,
-        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+        "current": (
+            "temperature_2m,relative_humidity_2m,"
+            "apparent_temperature,weather_code,wind_speed_10m"
+        ),
+        "daily": (
+            "weather_code,temperature_2m_max,"
+            "temperature_2m_min,precipitation_probability_max"
+        ),
         "forecast_days": 5,
         "timezone": "auto"
     }
@@ -472,63 +437,121 @@ def descrivi_meteo(codice):
 
 
 # ============================================================
-# GLOBO 3D
+# GLOBO 3D REALE - GLOBE.GL
 # ============================================================
 
 def crea_globo(lat, lon, destinazione):
 
-    fig = go.Figure()
+    # Protezione dei valori inseriti prima di inserirli nel JavaScript.
+    lat = float(lat)
+    lon = float(lon)
+    destinazione_js = json.dumps(str(destinazione))
 
-    fig.add_trace(go.Scattergeo(
-        lat=[lat],
-        lon=[lon],
-        mode="markers+text",
-        text=[destinazione],
-        textposition="top center",
-        textfont=dict(color="white", size=13),
-        marker=dict(
-            size=15,
-            color="#38eaff",
-            line=dict(color="white", width=2)
-        ),
-        name="Destinazione"
-    ))
+    html_globo = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
 
-    fig.update_layout(
-        height=570,
-        margin=dict(l=0, r=0, t=10, b=0),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        showlegend=False,
-        geo=dict(
-            projection=dict(
-                type="orthographic",
-                rotation=dict(lon=lon, lat=lat),
-                scale=1.15
-            ),
-            showland=True,
-            landcolor="#234b70",
-            showocean=True,
-            oceancolor="#06152e",
-            showlakes=True,
-            lakecolor="#0b2949",
-            showcountries=True,
-            countrycolor="#5488b6",
-            showcoastlines=True,
-            coastlinecolor="#68c7f5",
-            bgcolor="rgba(0,0,0,0)",
-            showframe=False
-        )
+        <style>
+            html, body {{
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                background: transparent;
+            }}
+
+            #globo {{
+                width: 100%;
+                height: 560px;
+            }}
+        </style>
+
+        <script src="https://unpkg.com/globe.gl"></script>
+    </head>
+
+    <body>
+
+        <div id="globo"></div>
+
+        <script>
+
+            const lat = {lat};
+            const lon = {lon};
+            const nome = {destinazione_js};
+
+            const elemento = document.getElementById("globo");
+
+            const pianeta = Globe()(elemento)
+                .width(elemento.clientWidth)
+                .height(560)
+
+                .globeImageUrl(
+                    "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg"
+                )
+
+                .backgroundImageUrl(
+                    "https://unpkg.com/three-globe/example/img/night-sky.png"
+                )
+
+                .showAtmosphere(true)
+                .atmosphereColor("#39cfff")
+                .atmosphereAltitude(0.20)
+
+                .pointsData([{{
+
+                    lat: lat,
+                    lng: lon,
+                    name: nome
+
+                }}])
+
+                .pointLat("lat")
+                .pointLng("lng")
+                .pointColor(() => "#39eaff")
+                .pointAltitude(0.12)
+                .pointRadius(0.55)
+                .pointLabel("name")
+                .animateIn(true);
+
+            pianeta.pointOfView(
+                {{
+                    lat: lat,
+                    lng: lon,
+                    altitude: 1.8
+                }},
+                1800
+            );
+
+            pianeta.controls().autoRotate = true;
+            pianeta.controls().autoRotateSpeed = 0.45;
+
+            window.addEventListener("resize", () => {{
+
+                pianeta.width(elemento.clientWidth);
+
+            }});
+
+        </script>
+
+    </body>
+    </html>
+    """
+
+    components.html(
+        html_globo,
+        height=580,
+        scrolling=False
     )
-
-    return fig
 
 
 # ============================================================
 # MAPPA INTERATTIVA
 # ============================================================
 
-def crea_mappa(citta, percorso=None, attrazioni=None):
+def crea_mappa(citta, attrazioni=None):
 
     mappa = folium.Map(
         location=[citta["lat"], citta["lon"]],
@@ -539,26 +562,12 @@ def crea_mappa(citta, percorso=None, attrazioni=None):
     folium.Marker(
         [citta["lat"], citta["lon"]],
         tooltip="Destinazione",
-        popup=citta["nome"],
+        popup=html.escape(citta["nome"]),
         icon=folium.Icon(
             color="blue",
             icon="globe"
         )
     ).add_to(mappa)
-
-    if percorso:
-        punti = [
-            [coord[1], coord[0]]
-            for coord in percorso["coordinate"]
-        ]
-
-        folium.PolyLine(
-            punti,
-            color="#26dfff",
-            weight=5,
-            opacity=0.9,
-            tooltip="Percorso stradale"
-        ).add_to(mappa)
 
     if attrazioni:
 
@@ -582,7 +591,18 @@ def crea_mappa(citta, percorso=None, attrazioni=None):
 
 
 # ============================================================
-# INTERFACCIA PRINCIPALE
+# STATO APPLICAZIONE
+# ============================================================
+
+if "viaggio" not in st.session_state:
+    st.session_state.viaggio = None
+
+if "dati_mappa" not in st.session_state:
+    st.session_state.dati_mappa = None
+
+
+# ============================================================
+# TESTATA
 # ============================================================
 
 st.markdown("""
@@ -593,12 +613,20 @@ st.markdown("""
 
 <div class="hero">
     <div class="hero-content">
-        <div class="hero-kicker">GALAXY PREMIUM · VERSIONE 5.1</div>
-        <div class="hero-title">ESPLORA IL MONDO<br>CON L'INTELLIGENZA ARTIFICIALE</div>
+        <div class="hero-kicker">GALAXY PREMIUM · VERSIONE 5.2</div>
+
+        <div class="hero-title">
+            ESPLORA IL MONDO<br>
+            CON L'INTELLIGENZA ARTIFICIALE
+        </div>
+
         <div class="hero-subtitle">
             Il tuo assistente intelligente per progettare viaggi straordinari.
         </div>
-        <div class="hero-chip">✦ IL TUO PROSSIMO VIAGGIO INIZIA QUI ✦</div>
+
+        <div class="hero-chip">
+            ✦ IL TUO PROSSIMO VIAGGIO INIZIA QUI ✦
+        </div>
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -615,15 +643,9 @@ pagina = st.radio(
     label_visibility="collapsed"
 )
 
-if "viaggio" not in st.session_state:
-    st.session_state.viaggio = None
-
-if "dati_mappa" not in st.session_state:
-    st.session_state.dati_mappa = None
-
 
 # ============================================================
-# PIANIFICAZIONE
+# PAGINA: PIANIFICA VIAGGIO
 # ============================================================
 
 if pagina == "🌍 Pianifica viaggio":
@@ -633,32 +655,34 @@ if pagina == "🌍 Pianifica viaggio":
     with a:
         st.markdown("""
         <div class="panel">
-        <div class="panel-label">INTELLIGENZA ARTIFICIALE</div>
-        <div class="panel-number">ATTIVA</div>
-        <div class="panel-description">Motore Groq collegato</div>
+            <div class="panel-label">INTELLIGENZA ARTIFICIALE</div>
+            <div class="panel-number">ATTIVA</div>
+            <div class="panel-description">Motore Groq collegato</div>
         </div>
         """, unsafe_allow_html=True)
 
     with b:
         st.markdown("""
         <div class="panel">
-        <div class="panel-label">MAPPE INTERATTIVE</div>
-        <div class="panel-number">ATTIVE</div>
-        <div class="panel-description">OpenStreetMap e percorsi</div>
+            <div class="panel-label">GLOBO 3D</div>
+            <div class="panel-number">INTEGRATO</div>
+            <div class="panel-description">Globe.gl interattivo</div>
         </div>
         """, unsafe_allow_html=True)
 
     with c:
         st.markdown("""
         <div class="panel">
-        <div class="panel-label">SISTEMA JARVIS</div>
-        <div class="panel-number">5.1</div>
-        <div class="panel-description">Galaxy Premium</div>
+            <div class="panel-label">SISTEMA JARVIS</div>
+            <div class="panel-number">5.2</div>
+            <div class="panel-description">Galaxy Premium</div>
         </div>
         """, unsafe_allow_html=True)
 
     st.markdown("## ✦ CREA IL TUO VIAGGIO")
-    st.caption("Configura la tua destinazione e lascia che JARVIS prepari il viaggio.")
+    st.caption(
+        "Configura la tua destinazione e lascia che JARVIS prepari il viaggio."
+    )
 
     tipi_tour = [
         "Culturale",
@@ -680,10 +704,16 @@ if pagina == "🌍 Pianifica viaggio":
         x, y = st.columns(2)
 
         with x:
-            partenza = st.text_input("Città di partenza", "Bari")
+            partenza = st.text_input(
+                "Città di partenza",
+                "Bari"
+            )
 
         with y:
-            destinazione = st.text_input("Destinazione", "Roma")
+            destinazione = st.text_input(
+                "Destinazione",
+                "Roma"
+            )
 
         st.divider()
         st.markdown("### 🗓️ DETTAGLI DEL VIAGGIO")
@@ -691,13 +721,28 @@ if pagina == "🌍 Pianifica viaggio":
         x, y, z = st.columns(3)
 
         with x:
-            giorni = st.number_input("Giorni", 1, 30, 3)
+            giorni = st.number_input(
+                "Giorni",
+                1,
+                30,
+                3
+            )
 
         with y:
-            notti = st.number_input("Notti", 0, 30, 2)
+            notti = st.number_input(
+                "Notti",
+                0,
+                30,
+                2
+            )
 
         with z:
-            persone = st.number_input("Viaggiatori", 1, 20, 1)
+            persone = st.number_input(
+                "Viaggiatori",
+                1,
+                20,
+                1
+            )
 
         budget = st.number_input(
             "Budget totale del gruppo (€)",
@@ -710,7 +755,10 @@ if pagina == "🌍 Pianifica viaggio":
         st.divider()
         st.markdown("### ✦ PERSONALIZZA IL VIAGGIO")
 
-        tipo = st.selectbox("Tipo di tour", tipi_tour)
+        tipo = st.selectbox(
+            "Tipo di tour",
+            tipi_tour
+        )
 
         interessi = st.multiselect(
             "Cosa ti interessa?",
@@ -728,12 +776,19 @@ if pagina == "🌍 Pianifica viaggio":
                 "Sport",
                 "Esperienze locali"
             ],
-            default=["Monumenti e storia", "Musei e arte"]
+            default=[
+                "Monumenti e storia",
+                "Musei e arte"
+            ]
         )
 
         ritmo = st.selectbox(
             "Ritmo del viaggio",
-            ["Tranquillo", "Equilibrato", "Intenso"],
+            [
+                "Tranquillo",
+                "Equilibrato",
+                "Intenso"
+            ],
             index=1
         )
 
@@ -761,13 +816,13 @@ if pagina == "🌍 Pianifica viaggio":
 Sei JARVIS Travel, un assistente esperto nella pianificazione di viaggi.
 
 Rispondi esclusivamente con JSON valido.
-
 Tutti i testi devono essere in italiano.
 
 Il budget indicato è il budget totale del gruppo.
 I costi devono essere stime realistiche e numeriche.
 Non inventare prenotazioni, prezzi verificati o disponibilità in tempo reale.
 Rispetta il numero di giorni e notti.
+Se non conosci un dato, dichiaralo chiaramente.
 
 Usa questa struttura:
 
@@ -811,8 +866,14 @@ Crea un itinerario dettagliato, pratico e realistico.
                 risposta = client.chat.completions.create(
                     model="openai/gpt-oss-20b",
                     messages=[
-                        {"role": "system", "content": prompt_sistema},
-                        {"role": "user", "content": prompt_utente}
+                        {
+                            "role": "system",
+                            "content": prompt_sistema
+                        },
+                        {
+                            "role": "user",
+                            "content": prompt_utente
+                        }
                     ],
                     temperature=0.4,
                     max_tokens=6000
@@ -822,37 +883,58 @@ Crea un itinerario dettagliato, pratico e realistico.
                 inizio = testo.find("{")
 
                 if inizio == -1:
-                    raise ValueError("La risposta AI non contiene JSON.")
+                    raise ValueError(
+                        "La risposta AI non contiene JSON."
+                    )
 
-                dati, _ = json.JSONDecoder().raw_decode(testo[inizio:])
+                dati, _ = json.JSONDecoder().raw_decode(
+                    testo[inizio:]
+                )
 
                 campi = [
-                    "titolo", "panoramica", "punti_forti",
-                    "trasporto", "alloggio", "itinerario",
-                    "attrazioni", "ristoranti", "esperienze",
-                    "risparmio", "spese"
+                    "titolo",
+                    "panoramica",
+                    "punti_forti",
+                    "trasporto",
+                    "alloggio",
+                    "itinerario",
+                    "attrazioni",
+                    "ristoranti",
+                    "esperienze",
+                    "risparmio",
+                    "spese"
                 ]
 
                 for campo in campi:
                     if campo not in dati:
-                        raise ValueError(f"Campo mancante: {campo}")
+                        raise ValueError(
+                            f"Campo mancante: {campo}"
+                        )
 
                 categorie = [
-                    "trasporto", "alloggio", "pasti",
-                    "attrazioni", "trasporti_locali", "extra"
+                    "trasporto",
+                    "alloggio",
+                    "pasti",
+                    "attrazioni",
+                    "trasporti_locali",
+                    "extra"
                 ]
 
                 spese = {}
 
                 for categoria in categorie:
 
-                    valore = dati["spese"][categoria]
+                    valore = dati["spese"].get(categoria)
 
-                    if isinstance(valore, bool) or not isinstance(valore, (int, float)):
-                        raise ValueError(f"Spesa non valida: {categoria}")
-
-                    if not math.isfinite(valore) or valore < 0:
-                        raise ValueError(f"Spesa non valida: {categoria}")
+                    if (
+                        isinstance(valore, bool)
+                        or not isinstance(valore, (int, float))
+                        or not math.isfinite(valore)
+                        or valore < 0
+                    ):
+                        raise ValueError(
+                            f"Spesa non valida: {categoria}"
+                        )
 
                     spese[categoria] = float(valore)
 
@@ -870,12 +952,13 @@ Crea un itinerario dettagliato, pratico e realistico.
                     "destinazione": destinazione
                 }
 
-                st.session_state.dati_mappa = None
-
             except Exception as errore:
-                st.error(f"Non è stato possibile generare il viaggio: {errore}")
+                st.error(
+                    f"Non è stato possibile generare il viaggio: {errore}"
+                )
 
-    # RISULTATI
+    # RISULTATI DEL VIAGGIO
+
     viaggio = st.session_state.viaggio
 
     if viaggio:
@@ -892,9 +975,12 @@ Crea un itinerario dettagliato, pratico e realistico.
         st.markdown(f"""
         <div class="panel">
             <div class="panel-label">DESTINAZIONE SELEZIONATA</div>
-            <div class="panel-number">{html.escape(str(dati["titolo"]))}</div>
+            <div class="panel-number">
+                {html.escape(str(dati["titolo"]))}
+            </div>
             <div class="panel-description">
-                {html.escape(viaggio["partenza"])} → {html.escape(viaggio["destinazione"])}
+                {html.escape(viaggio["partenza"])}
+                → {html.escape(viaggio["destinazione"])}
             </div>
         </div>
         """, unsafe_allow_html=True)
@@ -903,7 +989,10 @@ Crea un itinerario dettagliato, pratico e realistico.
 
         x.metric("Budget totale", f"{budget:.2f} €")
         y.metric("Costo stimato", f"{totale:.2f} €")
-        z.metric("Costo per persona", f"{totale / viaggio['persone']:.2f} €")
+        z.metric(
+            "Costo per persona",
+            f"{totale / viaggio['persone']:.2f} €"
+        )
 
         tab1, tab2, tab3, tab4 = st.tabs([
             "🌍 Panoramica",
@@ -931,6 +1020,7 @@ Crea un itinerario dettagliato, pratico e realistico.
                 st.write(dati["alloggio"])
 
         with tab2:
+
             st.markdown("### 📅 Programma giorno per giorno")
             st.markdown(dati["itinerario"])
 
@@ -959,15 +1049,21 @@ Crea un itinerario dettagliato, pratico e realistico.
             st.markdown("### 📊 Analisi delle spese")
 
             for categoria, nome in nomi.items():
-                st.write(f"**{nome}: {spese[categoria]:.2f} €**")
+                st.write(
+                    f"**{nome}: {spese[categoria]:.2f} €**"
+                )
 
             st.progress(min(totale / budget, 1.0))
             st.metric("Budget residuo", f"{residuo:.2f} €")
 
             if residuo >= 0:
-                st.success(f"Budget rispettato. Restano {residuo:.2f} €.")
+                st.success(
+                    f"Budget rispettato. Restano {residuo:.2f} €."
+                )
             else:
-                st.error(f"Budget superato di {abs(residuo):.2f} €.")
+                st.error(
+                    f"Budget superato di {abs(residuo):.2f} €."
+                )
 
             st.markdown("### 💡 Consigli per risparmiare")
             st.markdown(dati["risparmio"])
@@ -979,58 +1075,78 @@ Crea un itinerario dettagliato, pratico e realistico.
 
 
 # ============================================================
-# ESPLORA MAPPA
+# PAGINA: ESPLORA MAPPA
 # ============================================================
 
 elif pagina == "🗺️ Esplora mappa":
 
     st.markdown("## 🗺️ ESPLORA LA DESTINAZIONE")
-    st.caption("Scopri luoghi, percorsi e condizioni meteo.")
+    st.caption(
+        "Scopri luoghi, percorsi e condizioni meteo."
+    )
 
     viaggio = st.session_state.viaggio
 
-    if viaggio:
-        citta_predefinita = viaggio["destinazione"]
-    else:
-        citta_predefinita = "Roma"
+    citta_predefinita = (
+        viaggio["destinazione"]
+        if viaggio
+        else "Roma"
+    )
 
     citta = st.text_input(
         "Quale città vuoi esplorare?",
         citta_predefinita
     )
 
-    if st.button("🔎 CERCA DESTINAZIONE", use_container_width=True):
+    if st.button(
+        "🔎 CERCA DESTINAZIONE",
+        use_container_width=True
+    ):
 
-        with st.spinner("Ricerca della città e dei luoghi..."):
+        if not citta.strip():
+            st.warning("Inserisci una città.")
+        else:
 
-            try:
+            with st.spinner(
+                "JARVIS sta cercando la destinazione..."
+            ):
 
-                luogo = cerca_citta(citta)
+                try:
 
-                if not luogo:
-                    st.error("Città non trovata. Prova a specificare anche lo Stato.")
-                    st.session_state.dati_mappa = None
+                    luogo = cerca_citta(citta)
 
-                else:
+                    if not luogo:
 
-                    attrazioni = cerca_attrazioni(
-                        luogo["lat"],
-                        luogo["lon"]
+                        st.error(
+                            "Città non trovata. "
+                            "Prova a specificare anche lo Stato."
+                        )
+
+                        st.session_state.dati_mappa = None
+
+                    else:
+
+                        attrazioni = cerca_attrazioni(
+                            luogo["lat"],
+                            luogo["lon"]
+                        )
+
+                        meteo = cerca_meteo(
+                            luogo["lat"],
+                            luogo["lon"]
+                        )
+
+                        st.session_state.dati_mappa = {
+                            "citta": luogo,
+                            "attrazioni": attrazioni,
+                            "meteo": meteo
+                        }
+
+                except Exception as errore:
+
+                    st.error(
+                        f"Errore durante la ricerca: {errore}"
                     )
-
-                    meteo = cerca_meteo(
-                        luogo["lat"],
-                        luogo["lon"]
-                    )
-
-                    st.session_state.dati_mappa = {
-                        "citta": luogo,
-                        "attrazioni": attrazioni,
-                        "meteo": meteo
-                    }
-
-            except Exception as errore:
-                st.error(f"Errore durante la ricerca: {errore}")
 
     dati_mappa = st.session_state.dati_mappa
 
@@ -1040,37 +1156,57 @@ elif pagina == "🗺️ Esplora mappa":
         attrazioni = dati_mappa["attrazioni"]
         meteo = dati_mappa["meteo"]
 
-        st.markdown(f"### 📍 {luogo['nome']}")
+        st.markdown(
+            f"### 📍 {html.escape(luogo['nome'])}"
+        )
 
         corrente = meteo["current"]
 
         a, b, c, d = st.columns(4)
 
-        a.metric("Temperatura", f"{corrente['temperature_2m']} °C")
-        b.metric("Percepita", f"{corrente['apparent_temperature']} °C")
-        c.metric("Umidità", f"{corrente['relative_humidity_2m']}%")
-        d.metric("Vento", f"{corrente['wind_speed_10m']} km/h")
-
-        st.info(
-            "Condizioni attuali: " +
-            descrivi_meteo(corrente["weather_code"])
+        a.metric(
+            "Temperatura",
+            f"{corrente['temperature_2m']} °C"
         )
 
-        st.markdown("### 🌍 Globo terrestre 3D")
+        b.metric(
+            "Percepita",
+            f"{corrente['apparent_temperature']} °C"
+        )
 
-        figura = crea_globo(
+        c.metric(
+            "Umidità",
+            f"{corrente['relative_humidity_2m']}%"
+        )
+
+        d.metric(
+            "Vento",
+            f"{corrente['wind_speed_10m']} km/h"
+        )
+
+        st.info(
+            "Condizioni attuali: "
+            + descrivi_meteo(corrente["weather_code"])
+        )
+
+        # GLOBO 3D CORRETTO
+
+        st.markdown("### 🌍 GLOBO TERRESTRE 3D")
+
+        crea_globo(
             luogo["lat"],
             luogo["lon"],
             citta
         )
 
-        st.plotly_chart(
-            figura,
-            use_container_width=True,
-            config={"displaylogo": False}
+        st.caption(
+            "Puoi ruotare il pianeta con il mouse e utilizzare "
+            "la rotellina per ingrandire."
         )
 
-        st.markdown("### 🗺️ Mappa interattiva")
+        # MAPPA INTERATTIVA
+
+        st.markdown("### 🗺️ MAPPA INTERATTIVA")
 
         mappa = crea_mappa(
             luogo,
@@ -1084,7 +1220,9 @@ elif pagina == "🗺️ Esplora mappa":
             key="mappa_destinazione"
         )
 
-        st.markdown("### 📍 Luoghi da visitare")
+        # ATTRAZIONI
+
+        st.markdown("### 📍 LUOGHI DA VISITARE")
 
         if attrazioni:
 
@@ -1092,35 +1230,49 @@ elif pagina == "🗺️ Esplora mappa":
 
                 x, y = st.columns(2)
 
+                elemento = attrazioni[i]
+
                 with x:
-                    elemento = attrazioni[i]
+
                     st.markdown(f"""
                     <div class="panel">
-                    <div class="panel-label">LUOGO DI INTERESSE</div>
-                    <b>{html.escape(elemento["nome"])}</b><br>
-                    <span class="panel-description">
-                    {html.escape(elemento["tipo"])}
-                    </span>
+                        <div class="panel-label">
+                            LUOGO DI INTERESSE
+                        </div>
+                        <b>{html.escape(elemento["nome"])}</b><br>
+                        <span class="panel-description">
+                            {html.escape(elemento["tipo"])}
+                        </span>
                     </div>
                     """, unsafe_allow_html=True)
 
                 if i + 1 < len(attrazioni):
+
+                    elemento = attrazioni[i + 1]
+
                     with y:
-                        elemento = attrazioni[i + 1]
+
                         st.markdown(f"""
                         <div class="panel">
-                        <div class="panel-label">LUOGO DI INTERESSE</div>
-                        <b>{html.escape(elemento["nome"])}</b><br>
-                        <span class="panel-description">
-                        {html.escape(elemento["tipo"])}
-                        </span>
+                            <div class="panel-label">
+                                LUOGO DI INTERESSE
+                            </div>
+                            <b>{html.escape(elemento["nome"])}</b><br>
+                            <span class="panel-description">
+                                {html.escape(elemento["tipo"])}
+                            </span>
                         </div>
                         """, unsafe_allow_html=True)
 
         else:
-            st.warning("Non sono stati trovati punti di interesse.")
 
-        st.markdown("### ☀️ Previsioni meteo")
+            st.warning(
+                "Non sono stati trovati punti di interesse."
+            )
+
+        # PREVISIONI METEO
+
+        st.markdown("### ☀️ PREVISIONI METEO")
 
         giornaliero = meteo["daily"]
 
@@ -1137,7 +1289,7 @@ elif pagina == "🗺️ Esplora mappa":
 
 
 # ============================================================
-# CENTRO DI CONTROLLO
+# PAGINA: CENTRO DI CONTROLLO
 # ============================================================
 
 elif pagina == "📊 Centro di controllo":
@@ -1150,9 +1302,20 @@ elif pagina == "📊 Centro di controllo":
 
         x, y, z = st.columns(3)
 
-        x.metric("Costo viaggio", f'{viaggio["totale"]:.2f} €')
-        y.metric("Viaggiatori", viaggio["persone"])
-        z.metric("Durata", f'{viaggio["giorni"]} giorni')
+        x.metric(
+            "Costo viaggio",
+            f'{viaggio["totale"]:.2f} €'
+        )
+
+        y.metric(
+            "Viaggiatori",
+            viaggio["persone"]
+        )
+
+        z.metric(
+            "Durata",
+            f'{viaggio["giorni"]} giorni'
+        )
 
         categorie = {
             "Trasporto": viaggio["spese"]["trasporto"],
@@ -1178,39 +1341,63 @@ elif pagina == "📊 Centro di controllo":
             height=450,
             paper_bgcolor="rgba(0,0,0,0)",
             font_color="white",
-            legend=dict(font=dict(color="white"))
+            legend=dict(
+                font=dict(color="white")
+            )
         )
 
-        st.plotly_chart(grafico, use_container_width=True)
+        st.plotly_chart(
+            grafico,
+            use_container_width=True
+        )
 
     else:
-        st.info("Genera prima un viaggio per visualizzare la dashboard.")
+
+        st.info(
+            "Genera prima un viaggio per visualizzare la dashboard."
+        )
 
 
 # ============================================================
-# INFORMAZIONI
+# PAGINA: INFORMAZIONI
 # ============================================================
 
 elif pagina == "🤖 Informazioni":
 
-    st.markdown("## 🤖 JARVIS TRAVEL 5.1")
+    st.markdown("## 🤖 JARVIS TRAVEL 5.2")
 
     st.markdown("""
     <div class="panel">
+
         <div class="panel-label">GALAXY PREMIUM</div>
-        <div class="panel-number">IL FUTURO DEI VIAGGI</div>
-        <p>Un assistente intelligente per progettare viaggi personalizzati.</p>
+
+        <div class="panel-number">
+            IL FUTURO DEI VIAGGI
+        </div>
+
+        <p>
+            Un assistente intelligente per progettare
+            viaggi personalizzati.
+        </p>
+
         <br>
-        <b>Funzionalità disponibili</b>
-        <p>🌍 Globo terrestre interattivo</p>
+
+        <b>FUNZIONALITÀ</b>
+
+        <p>🌍 Globo terrestre 3D interattivo</p>
         <p>🗺️ Mappe e punti di interesse</p>
-        <p>🚗 Percorsi stradali tramite OSRM</p>
-        <p>☀️ Meteo tramite Open-Meteo</p>
+        <p>☀️ Meteo e previsioni</p>
         <p>🤖 Itinerari generati da Groq</p>
         <p>💰 Controllo del budget</p>
+        <p>📊 Dashboard delle spese</p>
+
         <br>
-        <b>Tecnologie</b>
-        <p>Python · Streamlit · Groq · Plotly · OpenStreetMap</p>
+
+        <b>TECNOLOGIE</b>
+
+        <p>Python · Streamlit · Groq · Globe.gl</p>
+        <p>Plotly · OpenStreetMap · Open-Meteo</p>
+
     </div>
     """, unsafe_allow_html=True)
 
@@ -1227,7 +1414,7 @@ elif pagina == "🤖 Informazioni":
 
 st.markdown("""
 <div class="footer">
-    JARVIS TRAVEL 5.1 · GALAXY PREMIUM<br>
+    JARVIS TRAVEL 5.2 · GALAXY PREMIUM<br>
     IL TUO MONDO. IL TUO VIAGGIO. LA TUA INTELLIGENZA ARTIFICIALE.
 </div>
 """, unsafe_allow_html=True)
