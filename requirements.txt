@@ -1,9 +1,7 @@
-
 streamlit
 groq
-plotly
 geopy
-requests
+plotly
 folium
 streamlit-folium
-
+requests
