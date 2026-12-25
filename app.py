@@ -1,4 +1,3 @@
-
 import streamlit as st
 import streamlit.components.v1 as components
 from streamlit_folium import st_folium
@@ -12,7 +11,7 @@ import math
 import html
 
 # ============================================================
-# JARVIS TRAVEL 5.2 - GALAXY PREMIUM
+# JARVIS TRAVEL 5.3 - GALAXY PREMIUM
 # ============================================================
 
 st.set_page_config(
@@ -602,34 +601,21 @@ if "dati_mappa" not in st.session_state:
 
 
 # ============================================================
-# TESTATA
+# TESTATA HOME - SOLO COMPONENTI STREAMLIT NATIVI
+# Evita che il browser mostri il markup HTML come testo.
 # ============================================================
 
-st.markdown("""
-<div class="brand">
-    <div><b>JARVIS</b> ✦ VIAGGI</div>
-    <div class="online">● SISTEMA ONLINE</div>
-</div>
+st.markdown("**JARVIS**  ✦  VIAGGI", help="JARVIS Travel - Galaxy Premium")
+st.caption("🟢 SISTEMA ONLINE  ·  GALAXY PREMIUM")
 
-<div class="hero">
-    <div class="hero-content">
-        <div class="hero-kicker">GALAXY PREMIUM · VERSIONE 5.2</div>
-
-        <div class="hero-title">
-            ESPLORA IL MONDO<br>
-            CON L'INTELLIGENZA ARTIFICIALE
-        </div>
-
-        <div class="hero-subtitle">
-            Il tuo assistente intelligente per progettare viaggi straordinari.
-        </div>
-
-        <div class="hero-chip">
-            ✦ IL TUO PROSSIMO VIAGGIO INIZIA QUI ✦
-        </div>
-    </div>
-</div>
-""", unsafe_allow_html=True)
+with st.container(border=True):
+    st.markdown("### GALAXY PREMIUM · VERSIONE 5.3")
+    st.title("ESPLORA IL MONDO")
+    st.subheader("Con l'intelligenza artificiale")
+    st.write(
+        "Il tuo assistente intelligente per progettare viaggi straordinari."
+    )
+    st.caption("✦ IL TUO PROSSIMO VIAGGIO INIZIA QUI ✦")
 
 pagina = st.radio(
     "Navigazione",
@@ -653,31 +639,13 @@ if pagina == "🌍 Pianifica viaggio":
     a, b, c = st.columns(3)
 
     with a:
-        st.markdown("""
-        <div class="panel">
-            <div class="panel-label">INTELLIGENZA ARTIFICIALE</div>
-            <div class="panel-number">ATTIVA</div>
-            <div class="panel-description">Motore Groq collegato</div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.metric("INTELLIGENZA ARTIFICIALE", "ATTIVA", "Motore Groq")
 
     with b:
-        st.markdown("""
-        <div class="panel">
-            <div class="panel-label">GLOBO 3D</div>
-            <div class="panel-number">INTEGRATO</div>
-            <div class="panel-description">Globe.gl interattivo</div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.metric("GLOBO 3D", "DISPONIBILE", "Nella pagina Esplora mappa")
 
     with c:
-        st.markdown("""
-        <div class="panel">
-            <div class="panel-label">SISTEMA JARVIS</div>
-            <div class="panel-number">5.2</div>
-            <div class="panel-description">Galaxy Premium</div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.metric("SISTEMA JARVIS", "5.3", "Galaxy Premium")
 
     st.markdown("## ✦ CREA IL TUO VIAGGIO")
     st.caption(
@@ -1364,7 +1332,7 @@ elif pagina == "📊 Centro di controllo":
 
 elif pagina == "🤖 Informazioni":
 
-    st.markdown("## 🤖 JARVIS TRAVEL 5.2")
+    st.markdown("## 🤖 JARVIS TRAVEL 5.3")
 
     st.markdown("""
     <div class="panel">
@@ -1414,7 +1382,7 @@ elif pagina == "🤖 Informazioni":
 
 st.markdown("""
 <div class="footer">
-    JARVIS TRAVEL 5.2 · GALAXY PREMIUM<br>
+    JARVIS TRAVEL 5.3 · GALAXY PREMIUM<br>
     IL TUO MONDO. IL TUO VIAGGIO. LA TUA INTELLIGENZA ARTIFICIALE.
 </div>
 """, unsafe_allow_html=True)
