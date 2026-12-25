@@ -1,3 +1,4 @@
+
 import streamlit as st
 import streamlit.components.v1 as components
 from streamlit_folium import st_folium
@@ -15,7 +16,7 @@ import html
 # ============================================================
 
 st.set_page_config(
-    page_title="JARVIS Travel 5.2",
+    page_title="JARVIS Travel 5.3",
     page_icon="🌌",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -277,7 +278,7 @@ except Exception:
 client = Groq(api_key=API_KEY)
 
 HEADERS = {
-    "User-Agent": "JARVIS-Travel/5.2"
+    "User-Agent": "JARVIS-Travel/5.3"
 }
 
 # ============================================================
@@ -288,7 +289,7 @@ HEADERS = {
 def cerca_citta(nome):
 
     geolocator = Nominatim(
-        user_agent="jarvis_travel_52"
+        user_agent="jarvis_travel_53"
     )
 
     risultato = geolocator.geocode(
@@ -310,66 +311,78 @@ def cerca_citta(nome):
 # ATTRAZIONI OPENSTREETMAP
 # ============================================================
 
-@st.cache_data(ttl=86400)
+@st.cache_data(ttl=3600)
 def cerca_attrazioni(lat, lon):
 
     query = f"""
-    [out:json][timeout:20];
+    [out:json][timeout:15];
     (
-      node["tourism"~"attraction|museum|artwork|viewpoint"](around:5000,{lat},{lon});
-      way["tourism"~"attraction|museum|artwork|viewpoint"](around:5000,{lat},{lon});
-      node["historic"](around:5000,{lat},{lon});
-      way["historic"](around:5000,{lat},{lon});
-      node["amenity"="place_of_worship"](around:5000,{lat},{lon});
+      node["tourism"~"attraction|museum|artwork|viewpoint"](around:3000,{lat},{lon});
+      way["tourism"~"attraction|museum|artwork|viewpoint"](around:3000,{lat},{lon});
+      node["historic"](around:3000,{lat},{lon});
+      way["historic"](around:3000,{lat},{lon});
+      node["amenity"="place_of_worship"](around:3000,{lat},{lon});
     );
-    out center tags 35;
+    out center tags 20;
     """
 
-    url = "https://overpass-api.de/api/interpreter"
+    server = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.nchc.org.tw/api/interpreter"
+    ]
 
-    risposta = requests.post(
-        url,
-        data={"data": query},
-        headers=HEADERS,
-        timeout=35
-    )
-
-    risposta.raise_for_status()
-
-    elementi = risposta.json().get("elements", [])
-    risultati = []
-
-    for elemento in elementi:
-
-        tags = elemento.get("tags", {})
-        nome = tags.get("name")
-
-        if not nome:
-            continue
-
-        lat_p = elemento.get("lat")
-        lon_p = elemento.get("lon")
-
-        if lat_p is None and "center" in elemento:
-            lat_p = elemento["center"].get("lat")
-            lon_p = elemento["center"].get("lon")
-
-        if lat_p is None or lon_p is None:
-            continue
-
-        risultati.append({
-            "nome": nome,
-            "lat": float(lat_p),
-            "lon": float(lon_p),
-            "tipo": (
-                tags.get("tourism")
-                or tags.get("historic")
-                or tags.get("amenity")
-                or "Luogo d'interesse"
+    for url in server:
+        try:
+            risposta = requests.post(
+                url,
+                data={"data": query},
+                headers=HEADERS,
+                timeout=(8, 20)
             )
-        })
 
-    return risultati
+            risposta.raise_for_status()
+            elementi = risposta.json().get("elements", [])
+            risultati = []
+
+            for elemento in elementi:
+                tags = elemento.get("tags", {})
+                nome = tags.get("name")
+
+                if not nome:
+                    continue
+
+                lat_p = elemento.get("lat")
+                lon_p = elemento.get("lon")
+
+                if lat_p is None and "center" in elemento:
+                    lat_p = elemento["center"].get("lat")
+                    lon_p = elemento["center"].get("lon")
+
+                if lat_p is None or lon_p is None:
+                    continue
+
+                risultati.append({
+                    "nome": nome,
+                    "lat": float(lat_p),
+                    "lon": float(lon_p),
+                    "tipo": (
+                        tags.get("tourism")
+                        or tags.get("historic")
+                        or tags.get("amenity")
+                        or "Luogo d'interesse"
+                    )
+                })
+
+            return risultati
+
+        except requests.RequestException:
+            continue
+
+        except (ValueError, KeyError, TypeError):
+            continue
+
+    return []
 
 
 # ============================================================
@@ -940,18 +953,14 @@ Crea un itinerario dettagliato, pratico e realistico.
         st.divider()
         st.markdown("## 🌌 IL TUO VIAGGIO È PRONTO")
 
-        st.markdown(f"""
-        <div class="panel">
-            <div class="panel-label">DESTINAZIONE SELEZIONATA</div>
-            <div class="panel-number">
-                {html.escape(str(dati["titolo"]))}
-            </div>
-            <div class="panel-description">
-                {html.escape(viaggio["partenza"])}
-                → {html.escape(viaggio["destinazione"])}
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        # Scheda risultato costruita con componenti Streamlit nativi.
+        # Il markup HTML non viene piu interpretato come codice da visualizzare.
+        with st.container(border=True):
+            st.caption("DESTINAZIONE SELEZIONATA")
+            st.subheader(str(dati["titolo"]))
+            st.write(
+                f"{viaggio['partenza']} → {viaggio['destinazione']}"
+            )
 
         x, y, z = st.columns(3)
 
@@ -1157,7 +1166,7 @@ elif pagina == "🗺️ Esplora mappa":
             + descrivi_meteo(corrente["weather_code"])
         )
 
-        # GLOBO 3D CORRETTO
+        # GLOBO 3D
 
         st.markdown("### 🌍 GLOBO TERRESTRE 3D")
 
@@ -1202,17 +1211,10 @@ elif pagina == "🗺️ Esplora mappa":
 
                 with x:
 
-                    st.markdown(f"""
-                    <div class="panel">
-                        <div class="panel-label">
-                            LUOGO DI INTERESSE
-                        </div>
-                        <b>{html.escape(elemento["nome"])}</b><br>
-                        <span class="panel-description">
-                            {html.escape(elemento["tipo"])}
-                        </span>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    with st.container(border=True):
+                        st.caption("LUOGO DI INTERESSE")
+                        st.markdown(f"**{elemento['nome']}**")
+                        st.caption(elemento["tipo"])
 
                 if i + 1 < len(attrazioni):
 
@@ -1220,17 +1222,10 @@ elif pagina == "🗺️ Esplora mappa":
 
                     with y:
 
-                        st.markdown(f"""
-                        <div class="panel">
-                            <div class="panel-label">
-                                LUOGO DI INTERESSE
-                            </div>
-                            <b>{html.escape(elemento["nome"])}</b><br>
-                            <span class="panel-description">
-                                {html.escape(elemento["tipo"])}
-                            </span>
-                        </div>
-                        """, unsafe_allow_html=True)
+                        with st.container(border=True):
+                            st.caption("LUOGO DI INTERESSE")
+                            st.markdown(f"**{elemento['nome']}**")
+                            st.caption(elemento["tipo"])
 
         else:
 
@@ -1334,40 +1329,28 @@ elif pagina == "🤖 Informazioni":
 
     st.markdown("## 🤖 JARVIS TRAVEL 5.3")
 
-    st.markdown("""
-    <div class="panel">
+    # Questa sezione usa componenti Streamlit nativi.
+    # Il markup HTML non viene mostrato come testo.
+    with st.container(border=True):
+        st.caption("GALAXY PREMIUM")
+        st.title("IL FUTURO DEI VIAGGI")
+        st.write(
+            "Un assistente intelligente per progettare viaggi personalizzati."
+        )
 
-        <div class="panel-label">GALAXY PREMIUM</div>
+        st.divider()
+        st.markdown("**FUNZIONALITÀ**")
+        st.write("🌍 Globo terrestre 3D interattivo")
+        st.write("🗺️ Mappe e punti di interesse")
+        st.write("☀️ Meteo e previsioni")
+        st.write("🤖 Itinerari generati da Groq")
+        st.write("💰 Controllo del budget")
+        st.write("📊 Dashboard delle spese")
 
-        <div class="panel-number">
-            IL FUTURO DEI VIAGGI
-        </div>
-
-        <p>
-            Un assistente intelligente per progettare
-            viaggi personalizzati.
-        </p>
-
-        <br>
-
-        <b>FUNZIONALITÀ</b>
-
-        <p>🌍 Globo terrestre 3D interattivo</p>
-        <p>🗺️ Mappe e punti di interesse</p>
-        <p>☀️ Meteo e previsioni</p>
-        <p>🤖 Itinerari generati da Groq</p>
-        <p>💰 Controllo del budget</p>
-        <p>📊 Dashboard delle spese</p>
-
-        <br>
-
-        <b>TECNOLOGIE</b>
-
-        <p>Python · Streamlit · Groq · Globe.gl</p>
-        <p>Plotly · OpenStreetMap · Open-Meteo</p>
-
-    </div>
-    """, unsafe_allow_html=True)
+        st.divider()
+        st.markdown("**TECNOLOGIE**")
+        st.write("Python · Streamlit · Groq · Globe.gl")
+        st.write("Plotly · OpenStreetMap · Open-Meteo")
 
     st.caption(
         "I dati cartografici e meteo dipendono dalla disponibilità "
@@ -1380,9 +1363,8 @@ elif pagina == "🤖 Informazioni":
 # PIEDE PAGINA
 # ============================================================
 
-st.markdown("""
-<div class="footer">
-    JARVIS TRAVEL 5.3 · GALAXY PREMIUM<br>
-    IL TUO MONDO. IL TUO VIAGGIO. LA TUA INTELLIGENZA ARTIFICIALE.
-</div>
-""", unsafe_allow_html=True)
+st.divider()
+st.caption(
+    "JARVIS TRAVEL 5.3 · GALAXY PREMIUM · "
+    "IL TUO MONDO. IL TUO VIAGGIO. LA TUA INTELLIGENZA ARTIFICIALE."
+)
